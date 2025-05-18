@@ -1,0 +1,28 @@
+{
+    "name": "PySpark Devcontainer",
+    "build": {
+        "dockerfile": "Dockerfile",
+        "context": "."
+    },
+    "workspaceFolder": "/workspace",
+    "mounts": [
+        "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached",
+    ],
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "ms-toolsai.jupyter",
+                "editorconfig.editorconfig"
+            ],
+            "settings": {
+                "python.testing.pytestArgs": ["tests"],
+                "python.testing.unittestEnabled": false,
+                "python.testing.pytestEnabled": true,
+                "python.defaultInterpreterPath": "/workspaces/dqdq/.venv/bin/python",
+                "python.testing.pytestPath": "/workspaces/dqdq/.venv/bin/pytest"
+            }
+        }
+    },
+    "postCreateCommand": "echo 'Devcontainer ready. Project files are in /workspace. Run \"uv sync\" to install dependencies.'"
+}

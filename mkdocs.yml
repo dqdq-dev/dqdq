@@ -1,0 +1,76 @@
+site_name: dqdq
+repo_url: https://github.com/dmschauer/dqdq
+site_url: https://dmschauer.github.io/dqdq
+site_description: Data Quality Testing using SQL for Pandas, Polars and Pyspark dataframes
+site_author: dmschauer
+edit_uri: edit/main/docs/
+repo_name: dmschauer/dqdq
+copyright: Maintained by <a href="https://github.com/dmschauer">dmschauer</a>.
+
+nav:
+  - Home: index.md
+  - Modules:
+    - modules.md
+  - Features:
+    - features/report.md
+    - features/check_sql.md
+    - features/check_builtin.md
+    - features/report.md
+  - About: about.md
+  - Reference: reference.md
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: ["src/dqdq"]
+theme:
+  logo: static/dqdq_logo_256.ico
+  favicon: static/dqdq_logo_256.ico
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.instant
+    - navigation.instant.prefetch
+    - navigation.instant.progress
+    - navigation.top
+  palette:
+    - media: (prefers-color-scheme)
+      toggle:
+        icon: material/lightbulb-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/lightbulb
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/lightbulb-off
+        name: Switch to system preference
+  icon:
+    repo: fontawesome/brands/github
+
+extra_css:
+  - extra.css
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/dmschauer/dqdq
+    - icon: fontawesome/brands/python
+      link: https://pypi.org/project/dqdq
+
+markdown_extensions:
+  - toc:
+      permalink: true
+  - pymdownx.arithmatex:
+      generic: true
