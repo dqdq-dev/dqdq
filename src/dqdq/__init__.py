@@ -1,7 +1,7 @@
 from .backends import AthenaBackend, BigQueryBackend, PandasBackend, PolarsBackend, PySparkBackend
 from .checks import IsInCheck, RangeCheck, SQLCheck, UniquenessCheck
 from .greater_than_check import GreaterThanCheck
-from .results import CheckResult, ValidationResults
+from .results import CheckResult, ValidationRunResult
 from .validator import Validator
 
 __all__ = [
@@ -17,5 +17,5 @@ __all__ = [
     "BigQueryBackend",
     "PySparkBackend",
     "CheckResult",
-    "ValidationResults",
+    "ValidationRunResult",
 ]

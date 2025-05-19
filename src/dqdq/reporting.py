@@ -5,8 +5,8 @@ import polars as pl
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
-from .check import CheckStatus, SeverityLevel
-from .validation_result import CheckResult, ValidationResult
+from .checks import SeverityLevel
+from .results import CheckResult, ValidationRunResult, CheckResultStatus
 
 
 class ReportGenerator:
@@ -31,11 +31,11 @@ class ReportGenerator:
         status = result.status
         severity = result.check.severity
 
-        if status == CheckStatus.FAILED:
+        if status == CheckResultStatus.FAILED:
             return "error" if severity == SeverityLevel.CRITICAL else "warning"
-        elif status == CheckStatus.PASSED:
+        elif status == CheckResultStatus.PASSED:
             return "pass"
-        elif status == CheckStatus.EXECUTION_ERROR:
+        elif status == CheckResultStatus.EXECUTION_ERROR:
             return "execution-error"
         else:
             return "default"  # Fallback for any unexpected status
@@ -46,7 +46,7 @@ class ReportGenerator:
         status = result.status
         severity = result.check.severity
 
-        if status == CheckStatus.FAILED:
+        if status == CheckResultStatus.FAILED:
             return f"{status.value} ({severity.value.lower()})"
         return f"{status.value}"
 
@@ -61,13 +61,13 @@ class ReportGenerator:
         return Markup("")
 
     @staticmethod
-    def _sort_results(validation_results: ValidationResult) -> list[CheckResult]:
+    def _sort_results(validation_results: ValidationRunResult) -> list[CheckResult]:
         """Sort the validation results by status and severity."""
         # Define sorting priorities
         status_order = {
-            CheckStatus.EXECUTION_ERROR: 1,
-            CheckStatus.FAILED: 2,
-            CheckStatus.PASSED: 3,
+            CheckResultStatus.EXECUTION_ERROR: 1,
+            CheckResultStatus.FAILED: 2,
+            CheckResultStatus.PASSED: 3,
         }
 
         severity_order = {
@@ -83,7 +83,7 @@ class ReportGenerator:
 
         return sorted(validation_results, key=get_sort_key)
 
-    def generate_report(self, validation_results: ValidationResult, max_rows: int = 10) -> str:
+    def generate_report(self, validation_results: ValidationRunResult, max_rows: int = 10) -> str:
         """Generate an HTML validation report using Jinja2 templates."""
         # Sort results first
         sorted_results = self._sort_results(validation_results)
@@ -105,7 +105,7 @@ class ReportGenerator:
         return template.render(**context)
 
 
-def generate_report(validation_results: ValidationResult, max_rows: int = 10) -> str:
+def generate_report(validation_results: ValidationRunResult, max_rows: int = 10) -> str:
     """Generate an HTML report for the given validation results."""
     report_generator = ReportGenerator()
     return report_generator.generate_report(validation_results, max_rows=max_rows)

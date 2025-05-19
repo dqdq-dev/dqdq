@@ -47,7 +47,11 @@ print(results2)
 
 
 print("--validator3")
+checks = checks +  [SQLCheck(name="falschcheck",
+             query="wtf falsche syntax")]
+
 validator3 = Validator(backend=PolarsBackend(), checks=checks, df=df_users)
 # validator3.on_data(df=df_users)
 results3 = validator3.run()
-print(results3)
+from pprint import pprint
+pprint(results3)

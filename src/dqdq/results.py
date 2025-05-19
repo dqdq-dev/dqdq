@@ -13,20 +13,27 @@ class CheckResultStatus(Enum):
     FAILED = "FAILED"
     EXECUTION_ERROR = "EXECUTION_ERROR"
 
+@dataclass
+class QueryResult:
+    result: pl.DataFrame
+    error_message: Optional[str]
+    ts_execution_start: Optional[datetime]
+    ts_execution_end: Optional[datetime]
+
 
 @dataclass
 class CheckResult:
     check: BaseCheck
     status: CheckResultStatus
-    details: str
     failed_rows: Optional[pl.DataFrame]
     error_message: Optional[str]
     ts_execution_start: datetime
     ts_execution_end: datetime
 
     def __str__(self) -> str:
-        return f"{self.check.get_name()}: {self.status} - {self.details} with these rows: {self.failed_rows}"
-
+        details = f"Found {len(self.failed_rows)} rows" if self.failed_rows is not None and len(self.failed_rows) > 0 else "No rows found"
+        return f"{self.check.get_name()}: {self.status.value} - {details} with these rows: {self.failed_rows}"
+    
     def to_dict(self) -> dict:
         return {
             "check_name": self.check.name,
@@ -39,7 +46,7 @@ class CheckResult:
 
 
 @dataclass
-class ValidationResults:
+class ValidationRunResult:
     results: List[CheckResult]
 
     def __str__(self) -> str:

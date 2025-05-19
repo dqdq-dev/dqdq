@@ -1,11 +1,12 @@
 from abc import ABC, abstractmethod
+from datetime import datetime
 from typing import Any, Dict, Optional
 
 import polars as pl
 
-from .checks import IsInCheck, RangeCheck, SQLCheck, UniquenessCheck
+from .checks import IsInCheck, RangeCheck, SQLCheck, UniquenessCheck, BaseCheck
 from .dependencies import DependencyChecker
-from .results import CheckResult, CheckResultStatus
+from .results import CheckResult, CheckResultStatus, QueryResult
 
 
 class Backend(ABC):
@@ -25,6 +26,28 @@ class Backend(ABC):
     def run_isin_check(self, check: IsInCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
         pass
 
+    def _create_check_result(
+        self, query_result: QueryResult, check: BaseCheck
+    ) -> CheckResult:
+        """Create a CheckResult from a QueryResult."""
+        if query_result.error_message:
+            status = CheckResultStatus.EXECUTION_ERROR
+            failed_rows = pl.DataFrame()
+            error_message = query_result.error_message
+        else:
+            failed_rows = query_result.result
+            status = CheckResultStatus.PASSED if len(failed_rows) == 0 else CheckResultStatus.FAILED
+            error_message = None
+
+        return CheckResult(
+            check=check,
+            status=status,
+            failed_rows=failed_rows,
+            error_message=error_message,
+            ts_execution_start=query_result.ts_execution_start,
+            ts_execution_end=query_result.ts_execution_end,
+        )
+
 
 class DataFrameBackend(Backend):
     """Base class for backends that operate on local DataFrames (e.g., Pandas, Polars, PySpark)."""
@@ -38,7 +61,6 @@ class RemoteBackend(Backend):
     pass
 
 
-# TODO: Polars Dataframe mit DuckDB zurückgeben
 class PandasBackend(DataFrameBackend):
     DEPENDENCIES = ["pandas", "duckdb"]
 
@@ -48,71 +70,6 @@ class PandasBackend(DataFrameBackend):
         import pandas as pd
 
         self.pd = pd
-        self.duckdb = duckdb
-
-    def _execute_duckdb_query(self, query: str, dfs: Dict[str, Any], table_name: Optional[str]) -> tuple[bool, str]:
-        conn = self.duckdb.connect()
-        try:
-            for df_name, df in dfs.items():
-                conn.register(df_name, df)
-            result = conn.execute(query).fetchall()
-            passed = len(result) == 0
-            details = f"Found {len(result)} rows matching query" if not passed else "No rows matched query"
-            return passed, details
-        finally:
-            conn.close()
-
-    def run_uniqueness_check(self, check: UniquenessCheck, df: Any, table_name: Optional[str]) -> CheckResult:
-        if not isinstance(check, UniquenessCheck):
-            return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
-        if not table_name:
-            return CheckResult(check.get_name(), False, "Table name required")
-        dfs = {table_name: df} if df is not None else {}
-        if not dfs:
-            return CheckResult(check.get_name(), False, f"No DataFrame provided for table '{table_name}'")
-        query = f"SELECT {', '.join(check.columns)} FROM {table_name} GROUP BY {', '.join(check.columns)} HAVING COUNT(*) > 1"
-        passed, details = self._execute_duckdb_query(query, dfs, table_name)
-        return CheckResult(check.get_name(), passed, details)
-
-    def run_range_check(self, check: RangeCheck, df: Any, table_name: Optional[str]) -> CheckResult:
-        if not isinstance(check, RangeCheck):
-            return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
-        if not table_name:
-            return CheckResult(check.get_name(), False, "Table name required")
-        dfs = {table_name: df} if df is not None else {}
-        if not dfs:
-            return CheckResult(check.get_name(), False, f"No DataFrame provided for table '{table_name}'")
-        query = f"SELECT * FROM {table_name} WHERE {check.column} < {check.min_val} OR {check.column} > {check.max_val}"
-        passed, details = self._execute_duckdb_query(query, dfs, table_name)
-        return CheckResult(check.get_name(), passed, details)
-
-    def run_sql_check(self, check: SQLCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
-        if not isinstance(check, SQLCheck):
-            return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
-        passed, details = self._execute_duckdb_query(check.query, dfs, table_name)
-        return CheckResult(check.name, passed, details)
-
-    def run_isin_check(self, check: IsInCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
-        if not isinstance(check, IsInCheck):
-            return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
-        if not table_name or check.reference_table not in dfs:
-            return CheckResult(
-                check.get_name(), False, f"Table '{table_name}' or reference table '{check.reference_table}' not found"
-            )
-        query = f"SELECT * FROM {table_name} WHERE {check.column} NOT IN (SELECT {check.reference_column} FROM {check.reference_table})"
-        passed, details = self._execute_duckdb_query(query, dfs, table_name)
-        return CheckResult(check.get_name(), passed, details)
-
-
-class PolarsBackend(DataFrameBackend):
-    DEPENDENCIES = ["polars", "duckdb"]
-
-    def __init__(self):
-        DependencyChecker.check(self.DEPENDENCIES, "PolarsBackend")
-        import duckdb
-        import polars as pl
-
-        self.pl = pl
         self.duckdb = duckdb
 
     def _execute_duckdb_query(
@@ -142,13 +99,6 @@ class PolarsBackend(DataFrameBackend):
             return CheckResult(check.get_name(), False, f"No DataFrame provided for table '{table_name}'")
         query = f"SELECT {', '.join(check.columns)} FROM {table_name} GROUP BY {', '.join(check.columns)} HAVING COUNT(*) > 1"
         passed, details, result = self._execute_duckdb_query(query, dfs, table_name)
-        # TODO: Unterscheiden zwischen details und error_message
-        # TODO: Refactoring, viel duplizierter Code am Ende eines jeden run_xxx_check()
-        # TODO: wahrscheinlich sollte _execute_duckdb_query bereits ein CheckResult erzeugen
-        # TODO: oder es sollte eine Helferfunktion geben, die eines aus der Rückgabe erzeugt
-        # Danach kann ein ValidationResult erzeugt werden wie in der ehemaligen Implementierung
-        # Und danach kann wieder ein Report erzeugt werden wie zuvor
-        # Damit sollte wieder Feature-Parität mit der ehemaligen Implementierung herrschen
         return CheckResult(
             check=check,
             status=CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
@@ -182,7 +132,8 @@ class PolarsBackend(DataFrameBackend):
     def run_sql_check(self, check: SQLCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
         if not isinstance(check, SQLCheck):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
-        passed, details, result = self._execute_duckdb_query(check.query, dfs, table_name)
+        query = check.query
+        passed, details, result = self._execute_duckdb_query(query, dfs, table_name)
         return CheckResult(
             check=check,
             status=CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
@@ -211,6 +162,67 @@ class PolarsBackend(DataFrameBackend):
             ts_execution_start=None,
             ts_execution_end=None,
         )
+
+
+class PolarsBackend(DataFrameBackend):
+    DEPENDENCIES = ["polars", "duckdb"]
+
+    def __init__(self):
+        DependencyChecker.check(self.DEPENDENCIES, "PolarsBackend")
+        import duckdb
+        import polars as pl
+
+        self.pl = pl
+        self.duckdb = duckdb
+
+    def _execute_duckdb_query(
+        self, query: str, dfs: Dict[str, Any], table_name: Optional[str]
+    ) -> QueryResult:
+        conn = self.duckdb.connect()
+        ts_start = datetime.now()
+        try:
+            for df_name, df in dfs.items():
+                conn.register(df_name, df)
+            result = conn.execute(query).pl()
+            ts_end = datetime.now()
+            return QueryResult(
+                result=result,
+                error_message=None,
+                ts_execution_start=ts_start,
+                ts_execution_end=ts_end,
+            )
+        except Exception as e:
+            ts_end = datetime.now()
+            return QueryResult(
+                result=pl.DataFrame(),
+                error_message=str(e),
+                ts_execution_start=ts_start,
+                ts_execution_end=ts_end,
+            )
+        finally:
+            conn.close()
+
+    def run_uniqueness_check(self, check: UniquenessCheck, df: Any, table_name: Optional[str]) -> CheckResult:
+        dfs = {table_name: df}
+        query = f"SELECT {', '.join(check.columns)} FROM {table_name} GROUP BY {', '.join(check.columns)} HAVING COUNT(*) > 1"
+        query_result = self._execute_duckdb_query(query, dfs, table_name)
+        return self._create_check_result(query_result, check)
+
+    def run_range_check(self, check: RangeCheck, df: Any, table_name: Optional[str]) -> CheckResult:
+        dfs = {table_name: df}
+        query = f"SELECT * FROM {table_name} WHERE {check.column} < {check.min_val} OR {check.column} > {check.max_val}"
+        query_result = self._execute_duckdb_query(query, dfs, table_name)
+        return self._create_check_result(query_result, check)
+
+    def run_sql_check(self, check: SQLCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
+        query = check.query
+        query_result = self._execute_duckdb_query(query, dfs, table_name)
+        return self._create_check_result(query_result, check)
+
+    def run_isin_check(self, check: IsInCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
+        query = f"SELECT * FROM {table_name} WHERE {check.column} NOT IN (SELECT {check.reference_column} FROM {check.reference_table})"
+        query_result = self._execute_duckdb_query(query, dfs, table_name)
+        return self._create_check_result(query_result, check)
 
 
 class PySparkBackend(DataFrameBackend):

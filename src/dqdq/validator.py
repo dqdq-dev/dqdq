@@ -7,7 +7,7 @@ from typeguard import typechecked
 from .backends import Backend, DataFrameBackend, RemoteBackend
 from .checks import BaseCheck, IsInCheck, RangeCheck, SQLCheck, UniquenessCheck
 from .internal_validation import validate_check
-from .results import CheckResult, ValidationResults
+from .results import CheckResult, ValidationRunResult
 
 
 def resolve_dataframes(df: Optional[Any], dfs: Optional[Dict[str, Any]]) -> Dict[str, Any]:
@@ -33,16 +33,16 @@ def validate_df_types(backend: Backend, dfs: Dict[str, Any]) -> None:
     backend_type_name = type(backend).__name__
 
     for name, df in dfs.items():
-        mod, typ = type(df).__module__, type(df).__name__
+        mod, _type = type(df).__module__, type(df).__name__
 
         if backend_type_name == "PolarsBackend":
-            if not (mod.startswith("polars") and typ == "DataFrame"):
+            if not (mod.startswith("polars") and _type == "DataFrame"):
                 raise TypeError(f"{name}: expected polars.DataFrame, got {type(df)}")
         elif backend_type_name == "PandasBackend":
-            if not (mod.startswith("pandas") and typ == "DataFrame"):
+            if not (mod.startswith("pandas") and _type == "DataFrame"):
                 raise TypeError(f"{name}: expected pandas.DataFrame, got {type(df)}")
         elif backend_type_name == "PySparkBackend":
-            if not (mod == "pyspark.sql.dataframe" and typ == "DataFrame"):
+            if not (mod == "pyspark.sql.dataframe" and _type == "DataFrame"):
                 raise TypeError(f"{name}: expected pyspark.sql.DataFrame, got {type(df)}")
         # Add additional backends as needed
 
@@ -87,7 +87,7 @@ class Validator:
         validate_all_checks(self.checks, resolved_dfs, self.backend)
         object.__setattr__(self, "dataframes", MappingProxyType(resolved_dfs))
 
-    def run(self) -> ValidationResults:
+    def run(self) -> ValidationRunResult:
         results = []
 
         for check in self.checks:
@@ -107,4 +107,4 @@ class Validator:
 
             results.append(result)
 
-        return ValidationResults(results)
+        return ValidationRunResult(results)
