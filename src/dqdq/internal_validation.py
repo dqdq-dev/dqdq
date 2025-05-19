@@ -1,6 +1,8 @@
-from typing import Dict, Any
-from .checks import BaseCheck, SQLCheck
+from typing import Any, Dict
+
 from .backends import DataFrameBackend
+from .checks import BaseCheck, SQLCheck
+
 
 def validate_check(check: BaseCheck, dfs: Dict[str, Any], backend: Any) -> None:
     """Validate a check's attributes against registered DataFrames and backend."""
@@ -19,4 +21,3 @@ def validate_check(check: BaseCheck, dfs: Dict[str, Any], backend: Any) -> None:
                 f"Check '{check.get_name()}' specifies table '{check.table}', which is not found in registered DataFrames: {list(dfs.keys())}. "
                 "Ensure the table name matches a DataFrame name provided in on_data()."
             )
-    

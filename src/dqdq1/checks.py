@@ -1,14 +1,17 @@
 from typing import Protocol
 
+
 class BaseCheck(Protocol):
     def __init__(self, name: str, query: str) -> None:
         self.name = name
         self.query = query
 
+
 class ConvertedSQLCheck(BaseCheck):
     def __init__(self, name: str, query: str) -> None:
         self.name = name
         self.query = query
+
 
 class SQLCheck(BaseCheck):
     def __init__(self, name: str, query: str):
@@ -17,6 +20,7 @@ class SQLCheck(BaseCheck):
 
     def handle_polars(self, dataframes: dict[str, object]):
         import duckdb
+
         con = duckdb.connect()
         for name, df in dataframes.items():
             con.register(name, df)
@@ -24,6 +28,7 @@ class SQLCheck(BaseCheck):
 
     def handle_pyspark(self, dataframes: dict[str, object]):
         from pyspark.sql import SparkSession
+
         spark = SparkSession.builder.getOrCreate()
         for name, df in dataframes.items():
             df.createOrReplaceTempView(name)
@@ -33,10 +38,12 @@ class SQLCheck(BaseCheck):
         # Athena handles SQL natively, no in-memory tables.
         return None  # Actual execution will be in AthenaBackend
 
-class SeverityLevel():
+
+class SeverityLevel:
     def __init__(self) -> None:
         pass
 
-class CheckStatus():
+
+class CheckStatus:
     def __init__(self) -> None:
         pass

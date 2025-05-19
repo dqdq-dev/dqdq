@@ -1,4 +1,3 @@
-
 class ValidationResult:
     def __init__(self, results: List[Dict[str, Any]]):
         self.results = results
@@ -6,6 +5,7 @@ class ValidationResult:
     def __repr__(self):
         return f"ValidationResult({self.results})"
 
-class CheckResult():
+
+class CheckResult:
     def __init__(self) -> None:
         pass

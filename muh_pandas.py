@@ -1,5 +1,6 @@
-from dqdq import *
 import polars as pl
+
+from dqdq import *
 
 # Convert Polars DataFrames to Pandas DataFrames
 df_users_pl = pl.DataFrame({"id": [1, 2, 2], "amount": [100, 200, -50]})

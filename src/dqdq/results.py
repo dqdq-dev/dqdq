@@ -1,18 +1,21 @@
 from dataclasses import dataclass
-from typing import List, Optional
+from datetime import datetime
 from enum import Enum
+from typing import List, Optional
+
 import polars as pl
-from datetime import datetime, timezone
 
 from .checks import BaseCheck
+
 
 class CheckResultStatus(Enum):
     PASSED = "PASSED"
     FAILED = "FAILED"
     EXECUTION_ERROR = "EXECUTION_ERROR"
 
+
 @dataclass
-class CheckResult():
+class CheckResult:
     check: BaseCheck
     status: CheckResultStatus
     details: str
@@ -23,7 +26,7 @@ class CheckResult():
 
     def __str__(self) -> str:
         return f"{self.check.get_name()}: {self.status} - {self.details} with these rows: {self.failed_rows}"
-    
+
     def to_dict(self) -> dict:
         return {
             "check_name": self.check.name,
@@ -33,6 +36,7 @@ class CheckResult():
             "ts_execution_start": self.ts_execution_start,
             "ts_execution_end": self.ts_execution_end,
         }
+
 
 @dataclass
 class ValidationResults:

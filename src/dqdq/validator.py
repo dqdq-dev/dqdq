@@ -1,94 +1,135 @@
-from typing import List, Dict, Any, Optional
-from .checks import BaseCheck, UniquenessCheck, RangeCheck, SQLCheck, IsInCheck
-from .backends import Backend, RemoteBackend, DataFrameBackend
-from .results import ValidationResults, CheckResult
-from .internal_validation import validate_check
+from dataclasses import dataclass, field
+from types import MappingProxyType
+from typing import Any, Dict, Optional, Tuple
+
 from typeguard import typechecked
 
+from .backends import Backend, RemoteBackend, DataFrameBackend
+from .checks import BaseCheck, IsInCheck, RangeCheck, SQLCheck, UniquenessCheck
+from .internal_validation import validate_check
+from .results import CheckResult, ValidationResults
+
+
 @typechecked
+@dataclass(frozen=True)
 class Validator:
-    def __init__(self, backend: Backend, checks: Optional[List[BaseCheck]] = None):
-        self.backend = backend
-        self.checks: List[BaseCheck] = [] if not checks else checks
-        self.dfs: Dict[str, Any] = {}
-        self.data_registered = False
+    backend: Backend
+    df: Optional[Any] = None
+    dfs: Optional[Dict[str, Any]] = None
+    checks: Tuple[BaseCheck, ...] = field(default_factory=tuple)
 
-    def on_data(self, df: Optional[Any] = None, dfs: Optional[Dict[str, Any]] = None) -> 'Validator':
-        """Register DataFrames using either a single df or a dictionary of named dfs."""
-        if isinstance(self.backend, RemoteBackend):
+    dataframes: MappingProxyType = field(init=False)
+
+    def __post_init__(self):
+        # Enforce that exactly one of df or dfs is given
+        if (self.df is not None and self.dfs is not None) or (self.df is None and self.dfs is None):
             raise ValueError(
-                f"on_data() is not supported for remote backends like the `{type(self.backend).__name__}` specified for this validator. "
-                "Remote backends (e.g., AthenaBackend, BigQueryBackend) operate on remote tables, not local DataFrames. "
-                "Specify table names directly in checks, e.g., UniquenessCheck(columns='id', table='schema.table')."
+                "Invalid configuration. You must provide either a single DataFrame using `df=...` "
+                "or a dictionary of named DataFrames using `dfs={'users': df_users, ...}`, but not both or neither."
             )
-        
-        if (df is not None and dfs is not None) or (df is None and dfs is None):
-            raise ValueError("Provide either a single DataFrame with 'df' or a dictionary with 'dfs', not both or neither.")
-        
-        if df is not None:
-            self.dfs = {"df": df}
+
+        # Handle df case
+        if self.df is not None:
+            if isinstance(self.df, dict):
+                raise TypeError(
+                    "Invalid configuration. Parameter `df` must be a single DataFrame, not a dictionary. "
+                    "Alternatively you could use `dfs={'users': df_users, ...}`."
+                )
+            self._validate_df_type(self.df)
+            resolved_dfs = {"df": self.df}
+
+        # Handle dfs case
         else:
-            if not dfs:
-                raise ValueError("The 'dfs' dictionary cannot be empty. Provide named DataFrames, e.g., dfs={'users': df_users, 'orders': df_orders}.")
-            self.dfs = dfs
-        
-        # Validate existing checks against new data (relevant when called again after adding checks)
-        if self.checks:
-            new_dfs = {"df": df} if df is not None else dfs or {}
-            errors = []
-            for check in self.checks:
-                try:
-                    validate_check(check, new_dfs, self.backend)
-                except ValueError as e:
-                    errors.append(f"Check '{check.get_name()}' failed: {str(e)}")
-            if errors:
-                raise ValueError("Data update failed due to validation errors in existing checks:\n- " + "\n- ".join(errors))
+            if not isinstance(self.dfs, dict):
+                raise TypeError(
+                    "Invalid configuration. Parameter `dfs` must be a dictionary of named DataFrames. "
+                    "Example: `dfs={'users': df_users, ...}`. "
+                    f"Instead received type: {type(self.dfs).__name__}. "
+                )
+            if not self.dfs:
+                raise ValueError(
+                    "Invalid configuration. Parameter `dfs` must contain at least one named DataFrame. "
+                    "Example: `dfs={'users': df_users, ...}`."
+                )
+            for name, df in self.dfs.items():
+                self._validate_df_type(df)
+            resolved_dfs = self.dfs
 
-        self.data_registered = True
-        return self
+        # Block local DataFrames with remote backends
+        if isinstance(self.backend, RemoteBackend) and resolved_dfs:
+            raise ValueError(
+                "Invalid configuration. Remote backends like "
+                f"`{type(self.backend).__name__}` do not accept local DataFrames. "
+                "Use remote table names in checks instead. Example:\n"
+                "`UniquenessCheck(columns='id', table='schema.users')`"
+            )
 
-    def add_check(self, check: BaseCheck) -> 'Validator':
-        """Add a single check with validation."""
-        if self.data_registered:
-            validate_check(check, self.dfs, self.backend)
-        self.checks.append(check)
-        return self
+        # Local backends must receive at least one DataFrame
+        if isinstance(self.backend, DataFrameBackend) and not resolved_dfs:
+            raise ValueError(
+                "Invalid configuration. Local backends like "
+                f"`{type(self.backend).__name__}` require at least one DataFrame. "
+                "Example: `Validator(backend=..., df=df_users)` "
+                "or `Validator(backend=..., dfs={'users': df_users})`"
+            )
 
-    def add_checks(self, checks: List[BaseCheck]) -> 'Validator':
-        """Add multiple checks, validating each."""
-        for check in checks:
-            self.add_check(check)
-        return self
+        # Validate checks at init time
+        errors = []
+        for check in self.checks:
+            try:
+                validate_check(check, resolved_dfs, self.backend)
+            except ValueError as e:
+                errors.append(f"Check '{check.get_name()}' failed: {e}")
+        if errors:
+            raise ValueError("One or more checks are invalid:\n- " + "\n- ".join(errors))
+
+        # Make final dataframes mapping immutable
+        object.__setattr__(self, "dataframes", MappingProxyType(resolved_dfs))
+
+    def _validate_df_type(self, df: Any) -> None:
+        backend_type_name = type(self.backend).__name__
+
+        if backend_type_name == "PolarsBackend":
+            if not (type(df).__module__.startswith("polars") and type(df).__name__ == "DataFrame"):
+                raise TypeError(
+                    "Invalid DataFrame type for PolarsBackend. Expected a Polars DataFrame (polars.DataFrame), "
+                    f"but got {type(df)}."
+                )
+
+        elif backend_type_name == "PandasBackend":
+            if not (type(df).__module__.startswith("pandas") and type(df).__name__ == "DataFrame"):
+                raise TypeError(
+                    "Invalid DataFrame type for PandasBackend. Expected a Pandas DataFrame (pandas.DataFrame), "
+                    f"but got {type(df)}."
+                )
+
+        elif backend_type_name == "PySparkBackend":
+            if not (type(df).__module__ == "pyspark.sql.dataframe" and type(df).__name__ == "DataFrame"):
+                raise TypeError(
+                    "Invalid DataFrame type for PySparkBackend. Expected a PySpark DataFrame (pyspark.sql.DataFrame), "
+                    f"but got {type(df)}."
+                )
+
+        # Add other backend type checks here if needed
 
     def run(self) -> ValidationResults:
-        """Execute all registered checks on the registered DataFrames."""
-        if not self.checks:
-            raise ValueError("No checks registered. Add checks using add_check() or add_checks(), e.g., add_check(UniquenessCheck(columns='id')).")
-        if not self.dfs:
-            raise ValueError("No DataFrames registered. Register DataFrames using on_data(), e.g., on_data(df=df) or on_data(dfs={'users': df_users}).")
-
-        # Validate checks if data was registered after adding checks
-        if self.data_registered:
-            for check in self.checks:
-                validate_check(check, self.dfs, self.backend)
-
         results = []
 
         for check in self.checks:
             table_name = check.get_table()
-            df = self.dfs.get(table_name) if table_name in self.dfs else None
+            df = self.dataframes.get(table_name) if table_name else None
 
             if isinstance(check, UniquenessCheck):
                 result = self.backend.run_uniqueness_check(check, df, table_name)
             elif isinstance(check, RangeCheck):
                 result = self.backend.run_range_check(check, df, table_name)
             elif isinstance(check, SQLCheck):
-                result = self.backend.run_sql_check(check, self.dfs, table_name)
+                result = self.backend.run_sql_check(check, self.dataframes, table_name)
             elif isinstance(check, IsInCheck):
-                result = self.backend.run_isin_check(check, self.dfs, table_name)
+                result = self.backend.run_isin_check(check, self.dataframes, table_name)
             else:
                 result = CheckResult(check.get_name(), False, "Unknown check type")
-            
+
             results.append(result)
 
         return ValidationResults(results)

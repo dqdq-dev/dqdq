@@ -1,11 +1,14 @@
-from typing import Dict, TypedDict, List
+from typing import Dict, List, TypedDict
+
 
 class DependencyInfo(TypedDict):
     import_name: str
     package_name: str
     available: bool
 
+
 DEPENDENCY_REGISTRY: Dict[str, DependencyInfo] = {}
+
 
 def register_dependency(name: str, import_name: str, package_name: str = None) -> None:
     """Register a library in the dependency registry."""
@@ -14,14 +17,15 @@ def register_dependency(name: str, import_name: str, package_name: str = None) -
         DEPENDENCY_REGISTRY[name] = {
             "import_name": import_name,
             "package_name": package_name or name,
-            "available": True
+            "available": True,
         }
     except ImportError:
         DEPENDENCY_REGISTRY[name] = {
             "import_name": import_name,
             "package_name": package_name or name,
-            "available": False
+            "available": False,
         }
+
 
 class DependencyChecker:
     @staticmethod
@@ -36,6 +40,7 @@ class DependencyChecker:
             raise ImportError(
                 f"{libraries} {verb} not installed. Install {pronoun} with `pip install {packages}` to use {component_name}."
             )
+
 
 # Register all dependencies
 register_dependency("pandas", "pandas")

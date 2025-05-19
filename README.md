@@ -424,7 +424,7 @@ No, but you can reuse the same `ValidationSuite` object across DataFrame types.
 
 - Documentation for concepts, library structure (diagram)
 - Documentation for implementing custom checks
-- 
+-
 - Helper for unit testing the checks
 - Built-in checks:
     - is_complete

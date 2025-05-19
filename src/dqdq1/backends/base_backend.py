@@ -1,8 +1,10 @@
 from abc import ABC, abstractmethod
-from typing import Sequence, Any
+from collections.abc import Sequence
+from typing import Any
 
 from ..checks import BaseCheck
 from ..results import ValidationResult
+
 
 class BaseBackend(ABC):
     def run_checks(self, checks: Sequence[BaseCheck], **kwargs) -> ValidationResult:
@@ -17,15 +19,14 @@ class BaseBackend(ABC):
         """Run a single check, implemented differently by each backend"""
         pass
 
-class DataFrameBackend(BaseBackend, ABC):
 
+class DataFrameBackend(BaseBackend, ABC):
     @abstractmethod
     def _run_check(self, check, dataframes: dict[str, Any]):
         raise NotImplementedError
 
 
 class QueryBackend(BaseBackend, ABC):
-
     @abstractmethod
     def _run_check(self, check):
         raise NotImplementedError

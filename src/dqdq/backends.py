@@ -1,10 +1,12 @@
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Optional
-from .checks import UniquenessCheck, RangeCheck, SQLCheck, IsInCheck
-from .results import CheckResult
-from .dependencies import DependencyChecker
-from .results import CheckResultStatus
+from typing import Any, Dict, Optional
+
 import polars as pl
+
+from .checks import IsInCheck, RangeCheck, SQLCheck, UniquenessCheck
+from .dependencies import DependencyChecker
+from .results import CheckResult, CheckResultStatus
+
 
 class Backend(ABC):
     @abstractmethod
@@ -23,21 +25,28 @@ class Backend(ABC):
     def run_isin_check(self, check: IsInCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
         pass
 
+
 class DataFrameBackend(Backend):
     """Base class for backends that operate on local DataFrames (e.g., Pandas, Polars, PySpark)."""
+
     pass
+
 
 class RemoteBackend(Backend):
     """Base class for backends that operate on remote tables (e.g., Athena, BigQuery)."""
+
     pass
 
+
+# TODO: Polars Dataframe mit DuckDB zurückgeben
 class PandasBackend(DataFrameBackend):
     DEPENDENCIES = ["pandas", "duckdb"]
 
     def __init__(self):
         DependencyChecker.check(self.DEPENDENCIES, "PandasBackend")
-        import pandas as pd
         import duckdb
+        import pandas as pd
+
         self.pd = pd
         self.duckdb = duckdb
 
@@ -87,22 +96,28 @@ class PandasBackend(DataFrameBackend):
         if not isinstance(check, IsInCheck):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
         if not table_name or check.reference_table not in dfs:
-            return CheckResult(check.get_name(), False, f"Table '{table_name}' or reference table '{check.reference_table}' not found")
+            return CheckResult(
+                check.get_name(), False, f"Table '{table_name}' or reference table '{check.reference_table}' not found"
+            )
         query = f"SELECT * FROM {table_name} WHERE {check.column} NOT IN (SELECT {check.reference_column} FROM {check.reference_table})"
         passed, details = self._execute_duckdb_query(query, dfs, table_name)
         return CheckResult(check.get_name(), passed, details)
+
 
 class PolarsBackend(DataFrameBackend):
     DEPENDENCIES = ["polars", "duckdb"]
 
     def __init__(self):
         DependencyChecker.check(self.DEPENDENCIES, "PolarsBackend")
-        import polars as pl
         import duckdb
+        import polars as pl
+
         self.pl = pl
         self.duckdb = duckdb
 
-    def _execute_duckdb_query(self, query: str, dfs: Dict[str, Any], table_name: Optional[str]) -> tuple[bool, str, pl.DataFrame]:
+    def _execute_duckdb_query(
+        self, query: str, dfs: Dict[str, Any], table_name: Optional[str]
+    ) -> tuple[bool, str, pl.DataFrame]:
         conn = self.duckdb.connect()
         try:
             for df_name, df in dfs.items():
@@ -113,7 +128,7 @@ class PolarsBackend(DataFrameBackend):
             details = f"Found {len(result)} rows matching query" if not passed else "No rows matched query"
             return passed, details, result
         except Exception as e:
-            return False, f"Query failed: {str(e)}", pl.DataFrame()
+            return False, f"Query failed: {e!s}", pl.DataFrame()
         finally:
             conn.close()
 
@@ -136,12 +151,13 @@ class PolarsBackend(DataFrameBackend):
         # Damit sollte wieder Feature-Parität mit der ehemaligen Implementierung herrschen
         return CheckResult(
             check=check,
-            status= CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
+            status=CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
             details=details,
             failed_rows=result,
             error_message=None,
             ts_execution_start=None,
-            ts_execution_end=None,)
+            ts_execution_end=None,
+        )
 
     def run_range_check(self, check: RangeCheck, df: Any, table_name: Optional[str]) -> CheckResult:
         if not isinstance(check, RangeCheck):
@@ -155,12 +171,13 @@ class PolarsBackend(DataFrameBackend):
         passed, details, result = self._execute_duckdb_query(query, dfs, table_name)
         return CheckResult(
             check=check,
-            status= CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
+            status=CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
             details=details,
             failed_rows=result,
             error_message=None,
             ts_execution_start=None,
-            ts_execution_end=None,)
+            ts_execution_end=None,
+        )
 
     def run_sql_check(self, check: SQLCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
         if not isinstance(check, SQLCheck):
@@ -168,28 +185,33 @@ class PolarsBackend(DataFrameBackend):
         passed, details, result = self._execute_duckdb_query(check.query, dfs, table_name)
         return CheckResult(
             check=check,
-            status= CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
+            status=CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
             details=details,
             failed_rows=result,
             error_message=None,
             ts_execution_start=None,
-            ts_execution_end=None,)
+            ts_execution_end=None,
+        )
 
     def run_isin_check(self, check: IsInCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
         if not isinstance(check, IsInCheck):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
         if not table_name or check.reference_table not in dfs:
-            return CheckResult(check.get_name(), False, f"Table '{table_name}' or reference table '{check.reference_table}' not found")
+            return CheckResult(
+                check.get_name(), False, f"Table '{table_name}' or reference table '{check.reference_table}' not found"
+            )
         query = f"SELECT * FROM {table_name} WHERE {check.column} NOT IN (SELECT {check.reference_column} FROM {check.reference_table})"
         passed, details, result = self._execute_duckdb_query(query, dfs, table_name)
         return CheckResult(
             check=check,
-            status= CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
+            status=CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
             details=details,
             failed_rows=result,
             error_message=None,
             ts_execution_start=None,
-            ts_execution_end=None,)
+            ts_execution_end=None,
+        )
+
 
 class PySparkBackend(DataFrameBackend):
     DEPENDENCIES = ["pyspark"]
@@ -197,9 +219,12 @@ class PySparkBackend(DataFrameBackend):
     def __init__(self, spark: Any = None):
         DependencyChecker.check(self.DEPENDENCIES, "PySparkBackend")
         from pyspark.sql import SparkSession
+
         self.spark = spark or SparkSession.builder.appName("DataQuality").getOrCreate()
 
-    def _execute_spark_query(self, query: str, dfs: Dict[str, Any], table_name: Optional[str]) -> tuple[bool, str, pl.DataFrame]:
+    def _execute_spark_query(
+        self, query: str, dfs: Dict[str, Any], table_name: Optional[str]
+    ) -> tuple[bool, str, pl.DataFrame]:
         try:
             for df_name, df in dfs.items():
                 df.createOrReplaceTempView(df_name)
@@ -209,7 +234,7 @@ class PySparkBackend(DataFrameBackend):
             details = f"Found {len(result)} rows matching query" if not passed else "No rows matched query"
             return passed, details, result
         except Exception as e:
-            return False, f"Query failed: {str(e)}", pl.DataFrame()
+            return False, f"Query failed: {e!s}", pl.DataFrame()
 
     def run_uniqueness_check(self, check: UniquenessCheck, df: Any, table_name: Optional[str]) -> CheckResult:
         if not isinstance(check, UniquenessCheck):
@@ -223,12 +248,13 @@ class PySparkBackend(DataFrameBackend):
         passed, details, result = self._execute_spark_query(query, dfs, table_name)
         return CheckResult(
             check=check,
-            status= CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
+            status=CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
             details=details,
             failed_rows=result,
             error_message=None,
             ts_execution_start=None,
-            ts_execution_end=None,)
+            ts_execution_end=None,
+        )
 
     def run_range_check(self, check: RangeCheck, df: Any, table_name: Optional[str]) -> CheckResult:
         if not isinstance(check, RangeCheck):
@@ -242,12 +268,13 @@ class PySparkBackend(DataFrameBackend):
         passed, details, result = self._execute_spark_query(query, dfs, table_name)
         return CheckResult(
             check=check,
-            status= CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
+            status=CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
             details=details,
             failed_rows=result,
             error_message=None,
             ts_execution_start=None,
-            ts_execution_end=None,)
+            ts_execution_end=None,
+        )
 
     def run_sql_check(self, check: SQLCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
         if not isinstance(check, SQLCheck):
@@ -256,29 +283,34 @@ class PySparkBackend(DataFrameBackend):
         passed, details, result = self._execute_spark_query(query, dfs, table_name)
         return CheckResult(
             check=check,
-            status= CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
+            status=CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
             details=details,
             failed_rows=result,
             error_message=None,
             ts_execution_start=None,
-            ts_execution_end=None,)
+            ts_execution_end=None,
+        )
 
     def run_isin_check(self, check: IsInCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
         if not isinstance(check, IsInCheck):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
         if not table_name or check.reference_table not in dfs:
-            return CheckResult(check.get_name(), False, f"Table '{table_name}' or reference table '{check.reference_table}' not found")
+            return CheckResult(
+                check.get_name(), False, f"Table '{table_name}' or reference table '{check.reference_table}' not found"
+            )
         query = f"SELECT * FROM {table_name} WHERE {check.column} NOT IN (SELECT {check.reference_column} FROM {check.reference_table})"
         passed, details, result = self._execute_spark_query(query, dfs, table_name)
         return CheckResult(
             check=check,
-            status= CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
+            status=CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
             details=details,
             failed_rows=result,
             error_message=None,
             ts_execution_start=None,
-            ts_execution_end=None,)
-    
+            ts_execution_end=None,
+        )
+
+
 class AthenaBackend(RemoteBackend):
     DEPENDENCIES = ["boto3", "awswrangler"]
 
@@ -293,8 +325,8 @@ class AthenaBackend(RemoteBackend):
         session_token: Optional[str] = None,
     ):
         DependencyChecker.check(self.DEPENDENCIES, "AthenaBackend")
-        import boto3
         import awswrangler as wr
+        import boto3
         import botocore.exceptions
 
         # Validate inputs
@@ -329,13 +361,13 @@ class AthenaBackend(RemoteBackend):
             error_code = e.response.get("Error", {}).get("Code", "Unknown")
             if error_code == "InvalidClientTokenId":
                 raise RuntimeError(
-                    f"Invalid AWS credentials provided: {str(e)}. To resolve:\n"
+                    f"Invalid AWS credentials provided: {e!s}. To resolve:\n"
                     "- Verify access_key_id and secret_access_key are correct.\n"
                     "- Ensure the AWS profile '{profile_name}' exists in ~/.aws/credentials if using profile_name.\n"
                     "- Check that the IAM role has valid permissions if running in AWS Glue/Lambda.\n"
                     "Test credentials with: aws sts get-caller-identity"
                 )
-            raise RuntimeError(f"Failed to initialize boto3 session: {str(e)}")
+            raise RuntimeError(f"Failed to initialize boto3 session: {e!s}")
         except botocore.exceptions.ProfileNotFound:
             raise RuntimeError(
                 f"AWS profile '{profile_name}' not found in ~/.aws/credentials. To resolve:\n"
@@ -362,7 +394,7 @@ class AthenaBackend(RemoteBackend):
             error_code = e.response.get("Error", {}).get("Code", "Unknown")
             if error_code == "AccessDeniedException":
                 raise RuntimeError(
-                    f"Access denied to Athena or S3: {str(e)}. To resolve:\n"
+                    f"Access denied to Athena or S3: {e!s}. To resolve:\n"
                     "- Ensure the IAM role/user has permissions: athena:StartQueryExecution, athena:GetQueryResults, s3:PutObject.\n"
                     "- For S3 output '{self.output_location}', verify the bucket exists and the IAM role has write access.\n"
                     "- Example IAM policy: https://docs.aws.amazon.com/athena/latest/ug/example-policies.html\n"
@@ -382,7 +414,7 @@ class AthenaBackend(RemoteBackend):
                     "- Ensure the bucket name is correct and the IAM role has s3:PutObject permission.\n"
                     "- See https://docs.aws.amazon.com/athena/latest/ug/querying.html#query-results-specify-location for details."
                 )
-            raise RuntimeError(f"Failed to connect to Athena: {str(e)}")
+            raise RuntimeError(f"Failed to connect to Athena: {e!s}")
         except botocore.exceptions.EndpointConnectionError:
             raise RuntimeError(
                 f"Cannot connect to AWS region '{region}'. To resolve:\n"
@@ -393,7 +425,7 @@ class AthenaBackend(RemoteBackend):
             )
         except Exception as e:
             raise RuntimeError(
-                f"Unexpected error connecting to Athena: {str(e)}. To troubleshoot:\n"
+                f"Unexpected error connecting to Athena: {e!s}. To troubleshoot:\n"
                 "- Verify database '{self.database}' and S3 output '{self.output_location}' are correct.\n"
                 "- Test connectivity with: aws athena list-databases --region {region}\n"
                 "- Check AWS credentials and permissions: aws sts get-caller-identity\n"
@@ -404,6 +436,7 @@ class AthenaBackend(RemoteBackend):
         """Execute an Athena query and return (passed, details)."""
         import awswrangler as wr
         import botocore.exceptions
+
         try:
             result = wr.athena.read_sql_query(
                 sql=query,
@@ -418,15 +451,15 @@ class AthenaBackend(RemoteBackend):
             error_code = e.response.get("Error", {}).get("Code", "Unknown")
             if error_code == "InvalidRequestException":
                 return False, (
-                    f"Query failed: {str(e)}. Possible causes:\n"
+                    f"Query failed: {e!s}. Possible causes:\n"
                     "- Table in query does not exist in database '{self.database}'.\n"
                     "- Query syntax is invalid for Athena.\n"
                     "- Verify table names and query: {query}\n"
                     "- See https://docs.aws.amazon.com/athena/latest/ug/querying.html for Athena SQL reference."
                 )
-            return False, f"Query failed: {str(e)}"
+            return False, f"Query failed: {e!s}"
         except Exception as e:
-            return False, f"Query failed: {str(e)}"
+            return False, f"Query failed: {e!s}"
 
     def run_uniqueness_check(self, check: UniquenessCheck, df: Any, table_name: Optional[str]) -> CheckResult:
         if not isinstance(check, UniquenessCheck):
@@ -434,7 +467,9 @@ class AthenaBackend(RemoteBackend):
         table = check.table
         if not table:
             return CheckResult(check.get_name(), False, "Table name required for Athena")
-        query = f"SELECT {', '.join(check.columns)} FROM {table} GROUP BY {', '.join(check.columns)} HAVING COUNT(*) > 1"
+        query = (
+            f"SELECT {', '.join(check.columns)} FROM {table} GROUP BY {', '.join(check.columns)} HAVING COUNT(*) > 1"
+        )
         passed, details = self._execute_athena_query(query)
         return CheckResult(check.get_name(), passed, details)
 
@@ -465,12 +500,14 @@ class AthenaBackend(RemoteBackend):
         passed, details = self._execute_athena_query(query)
         return CheckResult(check.get_name(), passed, details)
 
+
 class BigQueryBackend(RemoteBackend):
     DEPENDENCIES = ["bigquery"]
 
     def __init__(self, connection: Any = None):
         DependencyChecker.check(self.DEPENDENCIES, "BigQueryBackend")
         from google.cloud import bigquery
+
         self.connection = connection or bigquery.Client()
 
     def run_uniqueness_check(self, check: UniquenessCheck, df: Any, table_name: Optional[str]) -> CheckResult:
@@ -479,7 +516,9 @@ class BigQueryBackend(RemoteBackend):
         table = check.table
         if not table:
             return CheckResult(check.get_name(), False, "Table name required for BigQuery")
-        query = f"SELECT {', '.join(check.columns)} FROM {table} GROUP BY {', '.join(check.columns)} HAVING COUNT(*) > 1"
+        query = (
+            f"SELECT {', '.join(check.columns)} FROM {table} GROUP BY {', '.join(check.columns)} HAVING COUNT(*) > 1"
+        )
         passed = True
         details = "Placeholder: BigQuery uniqueness check"
         return CheckResult(check.get_name(), passed, details)

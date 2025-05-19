@@ -1,8 +1,8 @@
-from .checks import UniquenessCheck, RangeCheck, SQLCheck, IsInCheck
+from .backends import AthenaBackend, BigQueryBackend, PandasBackend, PolarsBackend, PySparkBackend
+from .checks import IsInCheck, RangeCheck, SQLCheck, UniquenessCheck
 from .greater_than_check import GreaterThanCheck
-from .validator import Validator
-from .backends import PandasBackend, PolarsBackend, AthenaBackend, BigQueryBackend, PySparkBackend
 from .results import CheckResult, ValidationResults
+from .validator import Validator
 
 __all__ = [
     "UniquenessCheck",
