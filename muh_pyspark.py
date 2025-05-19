@@ -19,11 +19,9 @@ checks = [
 ]
 
 print("--validator 1")
-validator = Validator(backend=PySparkBackend(spark=spark),
-                      checks=checks,
-                      df=df_users)
-#validator.on_data(dfs={"df": df_users})
-#validator.on_data(df=df_users)
+validator = Validator(backend=PySparkBackend(spark=spark), checks=checks, df=df_users)
+# validator.on_data(dfs={"df": df_users})
+# validator.on_data(df=df_users)
 # validator.on_data(df = df_users, dfs={"df": df_users})
 
 
@@ -42,9 +40,9 @@ checks2 = [
     GreaterThanCheck(column="amount", threshold=0, name="positive", table="users"),
     SQLCheck(name="mein SQL", query="select * from users where id == 2"),
 ]
-validator2 = Validator(backend=PySparkBackend(spark=spark),
-                       dfs={"users": df_users, "orders": df_orders},
-                       checks=checks2)
+validator2 = Validator(
+    backend=PySparkBackend(spark=spark), dfs={"users": df_users, "orders": df_orders}, checks=checks2
+)
 # validator2.add_check(UniquenessCheck(columns="id", table="users"))
 # validator2.add_check(UniquenessCheck(columns="order_id", table="orders"))
 # validator2.add_check(UniquenessCheck(columns="order_id", table="orders", name="unique2"))

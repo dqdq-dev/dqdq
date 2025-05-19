@@ -12,11 +12,9 @@ checks = [
 ]
 
 print("--validator 1")
-validator = Validator(backend=PolarsBackend(),
-                      checks=checks,
-                      df=df_users)
-#validator.on_data(dfs={"df": df_users})
-#validator.on_data(df=df_users)
+validator = Validator(backend=PolarsBackend(), checks=checks, df=df_users)
+# validator.on_data(dfs={"df": df_users})
+# validator.on_data(df=df_users)
 # validator.on_data(df = df_users, dfs={"df": df_users})
 
 
@@ -35,9 +33,7 @@ checks2 = [
     GreaterThanCheck(column="amount", threshold=0, name="positive", table="users"),
     SQLCheck(name="mein SQL", query="select * from users where id == 2"),
 ]
-validator2 = Validator(backend=PolarsBackend(),
-                       dfs={"users": df_users, "orders": df_orders},
-                       checks=checks2)
+validator2 = Validator(backend=PolarsBackend(), dfs={"users": df_users, "orders": df_orders}, checks=checks2)
 # validator2.add_check(UniquenessCheck(columns="id", table="users"))
 # validator2.add_check(UniquenessCheck(columns="order_id", table="orders"))
 # validator2.add_check(UniquenessCheck(columns="order_id", table="orders", name="unique2"))
@@ -51,7 +47,7 @@ print(results2)
 
 
 print("--validator3")
-validator3 = Validator(backend=PolarsBackend(), checks=checks, dfs=df_users)
+validator3 = Validator(backend=PolarsBackend(), checks=checks, df=df_users)
 # validator3.on_data(df=df_users)
 results3 = validator3.run()
 print(results3)
