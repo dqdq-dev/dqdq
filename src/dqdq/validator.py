@@ -77,6 +77,7 @@ class Validator:
     checks: Tuple[BaseCheck, ...]
     df: Optional[Any] = None
     dfs: Optional[Dict[str, Any]] = None
+    name: Optional[str] = None
 
     dataframes: MappingProxyType = field(init=False)
 
