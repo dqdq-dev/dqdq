@@ -1,27 +1,28 @@
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
 import os
+from dataclasses import dataclass, field
+from datetime import datetime
 from enum import Enum
-from typing import List, Optional
+from typing import Optional
 
 import polars as pl
-
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
 from .checks import BaseCheck, SeverityLevel
+
 
 class CheckResultStatus(Enum):
     PASSED = "PASSED"
     FAILED = "FAILED"
     EXECUTION_ERROR = "EXECUTION_ERROR"
 
+
 @dataclass
 class QueryResult:
     result: pl.DataFrame
     error_message: Optional[str]
-    ts_execution_start: Optional[datetime]
-    ts_execution_end: Optional[datetime]
+    ts_execution_start: datetime
+    ts_execution_end: datetime
 
 
 @dataclass
@@ -34,15 +35,18 @@ class CheckResult:
     ts_execution_end: datetime
     query: Optional[str] = None
 
-
     @property
     def execution_time(self) -> float:
         return (self.ts_execution_end - self.ts_execution_start).total_seconds()
 
     def __str__(self) -> str:
-        details = f"Found {len(self.failed_rows)} rows" if self.failed_rows is not None and len(self.failed_rows) > 0 else "No rows found"
+        details = (
+            f"Found {len(self.failed_rows)} rows"
+            if self.failed_rows is not None and len(self.failed_rows) > 0
+            else "No rows found"
+        )
         return f"{self.check.name}: {self.status.value} - {details} with these rows: {self.failed_rows}"
-    
+
     def to_dict(self) -> dict:
         return {
             "check_name": self.check.name,
@@ -54,16 +58,17 @@ class CheckResult:
             "query": self.query,
         }
 
+
 @dataclass
 class ValidationRunResult:
-    results: List[CheckResult]
+    results: list[CheckResult]
     _timestamp: datetime = field(default_factory=datetime.now)
 
     def __str__(self) -> str:
         return "\n".join(str(result) for result in self.results)
 
     def passed(self) -> bool:
-        return all(result.passed for result in self.results)
+        return all(result.status == CheckResultStatus.PASSED for result in self.results)
 
     def to_html_report(self, max_rows: int = 10) -> str:
         """Render the validation result as an HTML report."""
@@ -72,8 +77,16 @@ class ValidationRunResult:
         context = {
             "validation_results": self,
             "sorted_results": sorted_results,
-            "critical_failures": [r for r in self.results if r.status == CheckResultStatus.FAILED and r.check.severity == SeverityLevel.CRITICAL],
-            "warning_failures": [r for r in self.results if r.status == CheckResultStatus.FAILED and r.check.severity == SeverityLevel.WARNING],
+            "critical_failures": [
+                r
+                for r in self.results
+                if r.status == CheckResultStatus.FAILED and r.check.severity == SeverityLevel.CRITICAL
+            ],
+            "warning_failures": [
+                r
+                for r in self.results
+                if r.status == CheckResultStatus.FAILED and r.check.severity == SeverityLevel.WARNING
+            ],
             "execution_errors": [r for r in self.results if r.status == CheckResultStatus.EXECUTION_ERROR],
             "passed_checks": [r for r in self.results if r.status == CheckResultStatus.PASSED],
             "max_rows": max_rows,
@@ -112,7 +125,7 @@ class ValidationRunResult:
             return Markup(failed_rows.head(max_rows).to_pandas().to_html(index=False))
         return Markup("")
 
-    def _sort_results(self) -> List[CheckResult]:
+    def _sort_results(self) -> list[CheckResult]:
         status_order = {
             CheckResultStatus.EXECUTION_ERROR: 1,
             CheckResultStatus.FAILED: 2,
@@ -123,7 +136,7 @@ class ValidationRunResult:
             SeverityLevel.WARNING: 2,
         }
 
-        def sort_key(r: CheckResult):
+        def sort_key(r: CheckResult) -> tuple[int, int]:
             return (
                 status_order.get(r.status, 999),
                 severity_order.get(r.check.severity, 999),

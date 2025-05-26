@@ -1,5 +1,6 @@
-from .checks import SQLCheck
 from typing import Optional
+
+from .checks import SQLCheck
 
 
 class GreaterThanCheck(SQLCheck):

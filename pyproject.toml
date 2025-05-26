@@ -21,7 +21,6 @@ dependencies = [
     "jinja2>=3.1.5",
     "markupsafe>=3.0.2",
     "polars[pyarrow]>=1.24.0",
-    "pydantic>=2.11.4",
     "typeguard>=4.4.2",
 ]
 
@@ -141,9 +140,12 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101"]
 "src/dqdq/check.py" = ["S608"]
-"tests/test_check.py" = ["S608"]
+"src/dqdq/backends.py" = ["S608"]
+"src/dqdq/greater_than_check.py" = ["S608"]
+"tests/*" = ["S101", "S608"]
+"src/*" = ["S101"]
+"*" = ["TRY003"]
 
 [tool.ruff.format]
 preview = true

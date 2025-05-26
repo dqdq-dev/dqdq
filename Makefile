@@ -18,7 +18,7 @@ check: ## Run code quality tools
 .PHONY: test
 test: ## Test the code with pytest
 	@echo "🚀 Testing code: Running pytest"
-	@uv run python -m pytest --cov --cov-config=pyproject.toml --cov-report=term-missing --cov-report=html -s
+	@uv run python -m pytest --cov --cov-config=pyproject.toml --cov-report=term-missing --cov-report=html
 
 .PHONY: smoke
 smoke: build ## Test installation with and without optional dependencies
