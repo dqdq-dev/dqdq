@@ -6,47 +6,73 @@ class SeverityLevel(Enum):
     WARNING = "WARNING"
     CRITICAL = "CRITICAL"
 
-
 class BaseCheck:
     def __init__(
         self, table: Optional[str] = None, name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL
     ):
-        self.table = table
-        self.name = name
+        self._table = table
+        self._name = name
         self.severity = severity
 
-    def get_name(self) -> str:
-        return self.name or self.__class__.__name__
+    @property
+    def table(self) -> str:
+        return self._table or "df"
 
-    def get_table(self) -> str:
-        return self.table
+    @property
+    def name(self) -> str:
+        if self._name:
+            return self._name
+        if self.table:
+            return f"{self.__class__.__name__} on {self.table}"
+        return self.__class__.__name__
 
-
-class UniquenessCheck(BaseCheck):
-    def __init__(self, columns: Union[str, List[str]], table: Optional[str] = None, name: Optional[str] = None):
-        super().__init__(table=table, name=name)
+class NotNull(BaseCheck):
+    def __init__(self,
+                 columns: list[str],
+                 table: Optional[str] = None,
+                 name: Optional[str] = None,
+                 severity: Optional[SeverityLevel] = SeverityLevel.CRITICAL):
+        super().__init__(table, name, severity)
         if isinstance(columns, str):
             columns = [columns]
         self.columns = columns
 
+    @property
+    def name(self) -> str:
+        return self._name or f"{self.__class__.__name__} on {self.table}({', '.join(self.columns)})"
+
+
+class UniquenessCheck(BaseCheck):
+    def __init__(self, columns: Union[str, List[str]], table: Optional[str] = None, name: Optional[str] = None, 
+                 severity: Optional[SeverityLevel] = SeverityLevel.CRITICAL):
+        super().__init__(table=table, name=name, severity=severity)
+        if isinstance(columns, str):
+            columns = [columns]
+        self.columns = columns
+
+    @property
+    def name(self) -> str:
+        return self._name or f"{self.__class__.__name__} on {self.table}({', '.join(self.columns)})"
 
 class RangeCheck(BaseCheck):
     def __init__(
-        self, column: str, min_val: float, max_val: float, table: Optional[str] = None, name: Optional[str] = None
+        self, column: str, min_val: float, max_val: float, table: Optional[str] = None, name: Optional[str] = None,
+                 severity: Optional[SeverityLevel] = SeverityLevel.CRITICAL
     ):
-        super().__init__(table=table, name=name)
+        super().__init__(table=table, name=name, severity=severity)
         self.column = column
         self.min_val = min_val
         self.max_val = max_val
 
+    @property
+    def name(self) -> str:
+        return self._name or f"RangeCheck on {self.table}({self.column} between {self.min_val} and {self.max_val})"
+
 
 class SQLCheck(BaseCheck):
-    def __init__(self, query: str, name: str):
-        super().__init__(name=name)
+    def __init__(self, query: str, name: Optional[str] = None, severity: Optional[SeverityLevel] = SeverityLevel.CRITICAL):
+        super().__init__(name=name, severity=severity)
         self.query = query
-
-    def get_table(self) -> str:
-        return None
 
 
 class IsInCheck(BaseCheck):
@@ -57,8 +83,9 @@ class IsInCheck(BaseCheck):
         reference_column: str,
         table: Optional[str] = None,
         name: Optional[str] = None,
+        severity: Optional[SeverityLevel] = SeverityLevel.CRITICAL
     ):
-        super().__init__(table=table, name=name)
+        super().__init__(table=table, name=name, severity=severity)
         self.column = column
         self.reference_table = reference_table
         self.reference_column = reference_column

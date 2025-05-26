@@ -91,6 +91,7 @@
             background: #FFFFFF;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
             margin-bottom: 24px;
+            table-layout: fixed;
         }
 
         th, td {
@@ -107,6 +108,12 @@
             top: 0;
             z-index: 10;
         }
+
+        /* Fixed column widths for main table */
+        th:nth-child(1), td:nth-child(1) { width: 130px; } /* Status */
+        th:nth-child(2), td:nth-child(2) { width: 80px; }  /* Time */
+        th:nth-child(3), td:nth-child(3) { width: auto; }  /* Check Name - takes remaining space */
+        th:nth-child(4), td:nth-child(4) { width: 150px; } /* Error Message */
 
         tr:nth-child(even):not(.detail-row) {
             background: #F9FAFB;
@@ -127,6 +134,8 @@
 
         td.errors {
             width: 150px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
 
         .toggle-btn {
@@ -160,7 +169,7 @@
             border: none;
         }
 
-        .sql-query-content, .failures-content {
+        .sql-query-content {
             background: #F9FAFB;
             padding: 8px 16px;
             font-size: 0.85rem;
@@ -168,32 +177,44 @@
             border-top: 1px solid #E5E7EB;
             margin: 0;
             width: 100%;
+            font-family: 'Courier New', Courier, monospace;
         }
 
         .failures-content {
-            padding: 0; /* Remove padding to make it touch the SQL query */
-            padding: 0px 0px;
-        }
-
-        .sql-query-content {
-            font-family: 'Courier New', Courier, monospace;
+            background: #F9FAFB;
+            margin: 0;
+            width: 100%;
+            max-height: 200px;
+            overflow-x: auto;
+            overflow-y: auto;
+            position: relative;
         }
 
         .failures-content table {
             border-collapse: collapse;
-            width: 100%;
+            width: auto;
+            min-width: 120px;
             font-size: 0.85rem;
+            margin: 0;
+            box-shadow: none;
+            table-layout: auto;
         }
 
         .failures-content th, .failures-content td {
             border: 1px solid #D1D5DB;
             padding: 6px 10px;
             text-align: left;
+            white-space: nowrap;
+            width: auto;
         }
 
         .failures-content th {
             background-color: #E5E7EB;
             font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            box-shadow: 0 2px 0 #E5E7EB; /* Add shadow to prevent content overlap */
         }
 
         .failures-content tr:nth-child(even) {
@@ -202,6 +223,13 @@
 
         .failures-content th, .failures-content td {
             font-size: 0.9rem;
+            font-family: 'Arial', sans-serif;
+            color: #333333;
+        }
+
+        .failures-content th {
+            background-color: #D1D5DB;
+            color: #1F2937;
         }
 
         .failures-content td {
@@ -215,19 +243,30 @@
             flex-wrap: wrap;
         }
 
-        .failures-content th, .failures-content td {
-            font-family: 'Arial', sans-serif;
-            color: #333333;
-        }
-
-        .failures-content th {
-            background-color: #D1D5DB;
-            color: #1F2937;
-        }
-
         /* Ensure no gap when both SQL query and failures are displayed */
         .sql-query-content + .failures-content {
-            border-top: none; /* Remove border to make them touch */
+            border-top: none;
+            margin-top: 0;
+        }
+
+        /* Scrollbar styling for webkit browsers */
+        .failures-content::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+
+        .failures-content::-webkit-scrollbar-track {
+            background: #F1F5F9;
+            border-radius: 4px;
+        }
+
+        .failures-content::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 4px;
+        }
+
+        .failures-content::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
         }
 
         @media (max-width: 768px) {
@@ -236,14 +275,14 @@
                 gap: 16px;
             }
 
-            table {
-                display: block;
+            /* Allow main table to scroll horizontally on mobile if needed */
+            .table-container {
                 overflow-x: auto;
-                white-space: nowrap;
             }
 
             td.errors {
-                white-space: normal;
+                word-wrap: break-word;
+                overflow-wrap: break-word;
             }
         }
     </style>
@@ -255,10 +294,10 @@
 </div>
 <div class="summary">
     <div class="progress-bar">
-        <div class="execution-error-bar" style="width: {{ (execution_errors|length / validation_results._results|length * 100)|round(2) }}%;"></div>
-        <div class="error-bar" style="width: {{ (critical_failures|length / validation_results._results|length * 100)|round(2) }}%;"></div>
-        <div class="warning-bar" style="width: {{ (warning_failures|length / validation_results._results|length * 100)|round(2) }}%;"></div>
-        <div class="pass-bar" style="width: {{ (passed_checks|length / validation_results._results|length * 100)|round(2) }}%;"></div>
+        <div class="execution-error-bar" style="width: {{ (execution_errors|length / validation_results.results|length * 100)|round(2) }}%;"></div>
+        <div class="error-bar" style="width: {{ (critical_failures|length / validation_results.results|length * 100)|round(2) }}%;"></div>
+        <div class="warning-bar" style="width: {{ (warning_failures|length / validation_results.results|length * 100)|round(2) }}%;"></div>
+        <div class="pass-bar" style="width: {{ (passed_checks|length / validation_results.results|length * 100)|round(2) }}%;"></div>
     </div>
     <div class="summary-metrics">
         <div class="summary-item" data-status="execution-error" onclick="toggleFilter('execution-error')">
@@ -280,38 +319,40 @@
     </div>
 </div>
 
-<table>
-    <tr>
-        <th>Status</th>
-        <th>Time</th>
-        <th>Check Name</th>
-        <th>Error Message</th>
-    </tr>
-    {% for result in sorted_results %}
-    <tr class="main-row">
-        <td class="status {{ result|get_status_class }}">{{ result|format_status_text }}</td>
-        <td class="time">{{ result.execution_time }}s</td>
-        <td>
-            <div class="check-cell">
-                <span>{{ result.check.name }}</span>
-                <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Query</button>
-                {% if result|get_status_class in ['error', 'warning'] %}
-                <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
-                {% endif %}
-            </div>
-        </td>
-        <td class="errors">{{ result.error_message if result.error_message else "" }}</td>
-    </tr>
-    <tr class="detail-row">
-        <td colspan="4">
-            <div class="sql-query-content" style="display: none;">{{ result.check.query }}</div>
-            <div class="failures-content" style="display: none;">
-                {{ result.failures|format_failures_table(max_rows) }}
-            </div>
-        </td>
-    </tr>
-    {% endfor %}
-</table>
+<div class="table-container">
+    <table>
+        <tr>
+            <th>Status</th>
+            <th>Time</th>
+            <th>Check Name</th>
+            <th>Error Message</th>
+        </tr>
+        {% for result in sorted_results %}
+        <tr class="main-row">
+            <td class="status {{ result|get_status_class }}">{{ result|format_status_text }}</td>
+            <td class="time">{{ result.execution_time | round(2) }}s</td>
+            <td>
+                <div class="check-cell">
+                    <span>{{ result.check.name }}</span>
+                    <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Query</button>
+                    {% if result|get_status_class in ['error', 'warning'] %}
+                    <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
+                    {% endif %}
+                </div>
+            </td>
+            <td class="errors">{{ result.error_message if result.error_message else "" }}</td>
+        </tr>
+        <tr class="detail-row">
+            <td colspan="4">
+                <div class="sql-query-content" style="display: none;">{{ result.query }}</div>
+                <div class="failures-content" style="display: none;">
+                    {{ result.failed_rows|format_failures_table(max_rows) }}
+                </div>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
 
 <script>
     let selectedFilters = [];

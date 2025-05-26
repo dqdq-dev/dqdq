@@ -1,17 +1,49 @@
 import polars as pl
 
-from src.dqdq import SQLCheck, Validator
-from src.dqdq.backends import PolarsBackend
+import numpy as np
+
+from src.dqdq import SQLCheck, Validator, UniquenessCheck, SQLCheck, PolarsBackend
+
+class GreaterThanCheck(SQLCheck):
+    def __init__(self, column: str, threshold: float, **kwargs):
+        table = kwargs.get("table", "df")
+        query = f"SELECT * FROM {table} WHERE {column} <= {threshold}"
+        super().__init__(query=query, **kwargs)
+        self.column = column
+        self.threshold = threshold
+
+    def _format_name(self) -> str:
+        return f"{self.__class__.__name__} on {self.table}({self.column} > {self.threshold})"
 
 
 def test_simple() -> None:
-    df = pl.DataFrame({"id": [1, 1, 2]})
-    check = UniquenessCheck("Unique IDs", "id")
-    validator = Validator([check], backend=PolarsBackend())
+    df_users = pl.DataFrame({"id": [1, 2, 2], "amount": [100, 200, -50]})
+    df_orders = pl.DataFrame({"order_id": [1, 2, 4], "amount": [100, 200, -50]})
 
-    checks = [
-        SQLCheck(name="check 1", query="SELECT * FROM df"),
-        SQLCheck(name="check 2"),
+    np.random.seed(42)
+
+    # 10 rows of random data for 200 columns
+    random_data = {f"col_{i}": np.random.randn(100) for i in range(200)}
+
+    # Add original id and amount columns (explicit values)
+    random_data["id"] = [1, 2, 2, 3, 4, 5, 6, 7, 8, 9] * 10
+    random_data["amount"] = [100, 200, -50, 0, 42, 130, 70, 5, 300, -20] * 10
+
+    df_users = pl.DataFrame(random_data)
+
+    checks =  [
+        UniquenessCheck(columns="id", table="df"),
+        GreaterThanCheck(column="amount", threshold=150),
+        SQLCheck(query="select id, amount from df where amount > 100",
+                 name = "amount zu hoch"),
+        GreaterThanCheck(column="amount", threshold=150)
     ]
-    validator = Validator(checks=checks)
-    print(validator)
+
+    validator = Validator(backend=PolarsBackend(), checks=checks, df=df_users)
+    result = validator.run()
+    print("Result is:")
+    print(result)
+
+    report = result.to_html_report(max_rows=100)
+    with open("polars_unique.html", "w") as f:
+        f.write(report)

@@ -4,7 +4,7 @@ from typing import Any, Dict, Optional
 
 import polars as pl
 
-from .checks import IsInCheck, RangeCheck, SQLCheck, UniquenessCheck, BaseCheck
+from .checks import IsInCheck, RangeCheck, SQLCheck, UniquenessCheck, BaseCheck, NotNull
 from .dependencies import DependencyChecker
 from .results import CheckResult, CheckResultStatus, QueryResult
 
@@ -15,7 +15,7 @@ class Backend(ABC):
         pass
 
     @abstractmethod
-    def run_range_check(self, check: RangeCheck, df: Any, table_name: Optional[str]) -> CheckResult:
+    def run_range_check(self, check: RangeCheck, df: Any, table_name: str) -> CheckResult:
         pass
 
     @abstractmethod
@@ -26,8 +26,12 @@ class Backend(ABC):
     def run_isin_check(self, check: IsInCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
         pass
 
+    @abstractmethod
+    def run_not_null_check(self, check: NotNull, df: Any, table_name: Optional[str]) -> CheckResult:
+        pass
+
     def _create_check_result(
-        self, query_result: QueryResult, check: BaseCheck
+        self, query_result: QueryResult, check: BaseCheck, query: Optional[str] = None
     ) -> CheckResult:
         """Create a CheckResult from a QueryResult."""
         if query_result.error_message:
@@ -46,6 +50,7 @@ class Backend(ABC):
             error_message=error_message,
             ts_execution_start=query_result.ts_execution_start,
             ts_execution_end=query_result.ts_execution_end,
+            query=query,
         )
 
 
@@ -93,10 +98,10 @@ class PandasBackend(DataFrameBackend):
         if not isinstance(check, UniquenessCheck):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
         if not table_name:
-            return CheckResult(check.get_name(), False, "Table name required")
+            return CheckResult(check.name, False, "Table name required")
         dfs = {table_name: df} if df is not None else {}
         if not dfs:
-            return CheckResult(check.get_name(), False, f"No DataFrame provided for table '{table_name}'")
+            return CheckResult(check.name, False, f"No DataFrame provided for table '{table_name}'")
         query = f"SELECT {', '.join(check.columns)} FROM {table_name} GROUP BY {', '.join(check.columns)} HAVING COUNT(*) > 1"
         passed, details, result = self._execute_duckdb_query(query, dfs, table_name)
         return CheckResult(
@@ -113,10 +118,10 @@ class PandasBackend(DataFrameBackend):
         if not isinstance(check, RangeCheck):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
         if not table_name:
-            return CheckResult(check.get_name(), False, "Table name required")
+            return CheckResult(check.name, False, "Table name required")
         dfs = {table_name: df} if df is not None else {}
         if not dfs:
-            return CheckResult(check.get_name(), False, f"No DataFrame provided for table '{table_name}'")
+            return CheckResult(check.name, False, f"No DataFrame provided for table '{table_name}'")
         query = f"SELECT * FROM {table_name} WHERE {check.column} < {check.min_val} OR {check.column} > {check.max_val}"
         passed, details, result = self._execute_duckdb_query(query, dfs, table_name)
         return CheckResult(
@@ -149,7 +154,7 @@ class PandasBackend(DataFrameBackend):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
         if not table_name or check.reference_table not in dfs:
             return CheckResult(
-                check.get_name(), False, f"Table '{table_name}' or reference table '{check.reference_table}' not found"
+                check.name, False, f"Table '{table_name}' or reference table '{check.reference_table}' not found"
             )
         query = f"SELECT * FROM {table_name} WHERE {check.column} NOT IN (SELECT {check.reference_column} FROM {check.reference_table})"
         passed, details, result = self._execute_duckdb_query(query, dfs, table_name)
@@ -202,27 +207,37 @@ class PolarsBackend(DataFrameBackend):
         finally:
             conn.close()
 
+
+    def run_not_null_check(self, check: UniquenessCheck, df: Any, table_name: Optional[str]) -> CheckResult:
+        dfs = {table_name: df}
+        null_conditions = [f"{col} IS NULL" for col in check.columns]
+        where_clause = " AND ".join(null_conditions)  # change to " OR " if checking for any nulls
+        query = f"SELECT * FROM {table_name} WHERE {where_clause}"
+        query_result = self._execute_duckdb_query(query, dfs, table_name)
+        return self._create_check_result(query_result, check, query)
+
+
     def run_uniqueness_check(self, check: UniquenessCheck, df: Any, table_name: Optional[str]) -> CheckResult:
         dfs = {table_name: df}
         query = f"SELECT {', '.join(check.columns)} FROM {table_name} GROUP BY {', '.join(check.columns)} HAVING COUNT(*) > 1"
         query_result = self._execute_duckdb_query(query, dfs, table_name)
-        return self._create_check_result(query_result, check)
+        return self._create_check_result(query_result, check, query)
 
-    def run_range_check(self, check: RangeCheck, df: Any, table_name: Optional[str]) -> CheckResult:
+    def run_range_check(self, check: RangeCheck, df: Any, table_name) -> CheckResult:
         dfs = {table_name: df}
         query = f"SELECT * FROM {table_name} WHERE {check.column} < {check.min_val} OR {check.column} > {check.max_val}"
         query_result = self._execute_duckdb_query(query, dfs, table_name)
-        return self._create_check_result(query_result, check)
+        return self._create_check_result(query_result, check, query)
 
     def run_sql_check(self, check: SQLCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
         query = check.query
         query_result = self._execute_duckdb_query(query, dfs, table_name)
-        return self._create_check_result(query_result, check)
+        return self._create_check_result(query_result, check, query)
 
     def run_isin_check(self, check: IsInCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
         query = f"SELECT * FROM {table_name} WHERE {check.column} NOT IN (SELECT {check.reference_column} FROM {check.reference_table})"
         query_result = self._execute_duckdb_query(query, dfs, table_name)
-        return self._create_check_result(query_result, check)
+        return self._create_check_result(query_result, check, query)
 
 
 class PySparkBackend(DataFrameBackend):
@@ -252,10 +267,10 @@ class PySparkBackend(DataFrameBackend):
         if not isinstance(check, UniquenessCheck):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
         if not table_name:
-            return CheckResult(check.get_name(), False, "Table name required")
+            return CheckResult(check.name, False, "Table name required")
         dfs = {table_name: df} if df is not None else {}
         if not dfs:
-            return CheckResult(check.get_name(), False, f"No DataFrame provided for table '{table_name}'")
+            return CheckResult(check.name, False, f"No DataFrame provided for table '{table_name}'")
         query = f"SELECT {', '.join(check.columns)} FROM {table_name} GROUP BY {', '.join(check.columns)} HAVING COUNT(*) > 1"
         passed, details, result = self._execute_spark_query(query, dfs, table_name)
         return CheckResult(
@@ -268,14 +283,14 @@ class PySparkBackend(DataFrameBackend):
             ts_execution_end=None,
         )
 
-    def run_range_check(self, check: RangeCheck, df: Any, table_name: Optional[str]) -> CheckResult:
+    def run_range_check(self, check: RangeCheck, df: Any, table_name: str) -> CheckResult:
         if not isinstance(check, RangeCheck):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
         if not table_name:
-            return CheckResult(check.get_name(), False, "Table name required")
+            return CheckResult(check.name, False, "Table name required")
         dfs = {table_name: df} if df is not None else {}
         if not dfs:
-            return CheckResult(check.get_name(), False, f"No DataFrame provided for table '{table_name}'")
+            return CheckResult(check.name, False, f"No DataFrame provided for table '{table_name}'")
         query = f"SELECT * FROM {table_name} WHERE {check.column} < {check.min_val} OR {check.column} > {check.max_val}"
         passed, details, result = self._execute_spark_query(query, dfs, table_name)
         return CheckResult(
@@ -308,7 +323,7 @@ class PySparkBackend(DataFrameBackend):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
         if not table_name or check.reference_table not in dfs:
             return CheckResult(
-                check.get_name(), False, f"Table '{table_name}' or reference table '{check.reference_table}' not found"
+                check.name, False, f"Table '{table_name}' or reference table '{check.reference_table}' not found"
             )
         query = f"SELECT * FROM {table_name} WHERE {check.column} NOT IN (SELECT {check.reference_column} FROM {check.reference_table})"
         passed, details, result = self._execute_spark_query(query, dfs, table_name)
@@ -478,22 +493,22 @@ class AthenaBackend(RemoteBackend):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
         table = check.table
         if not table:
-            return CheckResult(check.get_name(), False, "Table name required for Athena")
+            return CheckResult(check.name, False, "Table name required for Athena")
         query = (
             f"SELECT {', '.join(check.columns)} FROM {table} GROUP BY {', '.join(check.columns)} HAVING COUNT(*) > 1"
         )
         passed, details = self._execute_athena_query(query)
-        return CheckResult(check.get_name(), passed, details)
+        return CheckResult(check.name, passed, details)
 
-    def run_range_check(self, check: RangeCheck, df: Any, table_name: Optional[str]) -> CheckResult:
+    def run_range_check(self, check: RangeCheck, df: Any, table_name: str) -> CheckResult:
         if not isinstance(check, RangeCheck):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
         table = check.table
         if not table:
-            return CheckResult(check.get_name(), False, "Table name required for Athena")
+            return CheckResult(check.name, False, "Table name required for Athena")
         query = f"SELECT * FROM {table} WHERE {check.column} < {check.min_val} OR {check.column} > {check.max_val}"
         passed, details = self._execute_athena_query(query)
-        return CheckResult(check.get_name(), passed, details)
+        return CheckResult(check.name, passed, details)
 
     def run_sql_check(self, check: SQLCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
         if not isinstance(check, SQLCheck):
@@ -507,10 +522,10 @@ class AthenaBackend(RemoteBackend):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
         table = check.table
         if not table or not check.reference_table:
-            return CheckResult(check.get_name(), False, "Table and reference table required for Athena")
+            return CheckResult(check.name, False, "Table and reference table required for Athena")
         query = f"SELECT * FROM {table} WHERE {check.column} NOT IN (SELECT {check.reference_column} FROM {check.reference_table})"
         passed, details = self._execute_athena_query(query)
-        return CheckResult(check.get_name(), passed, details)
+        return CheckResult(check.name, passed, details)
 
 
 class BigQueryBackend(RemoteBackend):
@@ -527,24 +542,24 @@ class BigQueryBackend(RemoteBackend):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
         table = check.table
         if not table:
-            return CheckResult(check.get_name(), False, "Table name required for BigQuery")
+            return CheckResult(check.name, False, "Table name required for BigQuery")
         query = (
             f"SELECT {', '.join(check.columns)} FROM {table} GROUP BY {', '.join(check.columns)} HAVING COUNT(*) > 1"
         )
         passed = True
         details = "Placeholder: BigQuery uniqueness check"
-        return CheckResult(check.get_name(), passed, details)
+        return CheckResult(check.name, passed, details)
 
-    def run_range_check(self, check: RangeCheck, df: Any, table_name: Optional[str]) -> CheckResult:
+    def run_range_check(self, check: RangeCheck, df: Any, table_name: str) -> CheckResult:
         if not isinstance(check, RangeCheck):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
         table = check.table
         if not table:
-            return CheckResult(check.get_name(), False, "Table name required for BigQuery")
+            return CheckResult(check.name, False, "Table name required for BigQuery")
         query = f"SELECT * FROM {table} WHERE {check.column} < {check.min_val} OR {check.column} > {check.max_val}"
         passed = True
         details = "Placeholder: BigQuery range check"
-        return CheckResult(check.get_name(), passed, details)
+        return CheckResult(check.name, passed, details)
 
     def run_sql_check(self, check: SQLCheck, dfs: Dict[str, Any], table_name: Optional[str]) -> CheckResult:
         if not isinstance(check, SQLCheck):
@@ -558,8 +573,8 @@ class BigQueryBackend(RemoteBackend):
             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
         table = check.table
         if not table or not check.reference_table:
-            return CheckResult(check.get_name(), False, "Table and reference table required for BigQuery")
+            return CheckResult(check.name, False, "Table and reference table required for BigQuery")
         query = f"SELECT * FROM {table} WHERE {check.column} NOT IN (SELECT {check.reference_column} FROM {check.reference_table})"
         passed = True
         details = "Placeholder: BigQuery IsIn check"
-        return CheckResult(check.get_name(), passed, details)
+        return CheckResult(check.name, passed, details)

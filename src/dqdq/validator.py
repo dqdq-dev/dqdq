@@ -5,7 +5,7 @@ from typing import Any, Dict, Optional, Tuple
 from typeguard import typechecked
 
 from .backends import Backend, DataFrameBackend, RemoteBackend
-from .checks import BaseCheck, IsInCheck, RangeCheck, SQLCheck, UniquenessCheck
+from .checks import BaseCheck, IsInCheck, RangeCheck, SQLCheck, UniquenessCheck, NotNull
 from .internal_validation import validate_check
 from .results import CheckResult, ValidationRunResult
 
@@ -54,18 +54,17 @@ def validate_backend_compat(backend: Backend, dfs: Dict[str, Any]) -> None:
             "Use remote table names in checks instead."
         )
     if isinstance(backend, DataFrameBackend) and not dfs:
-        raise ValueError(
-            f"Local backend {type(backend).__name__} requires at least one DataFrame."
-        )
+        raise ValueError(f"Local backend {type(backend).__name__} requires at least one DataFrame.")
 
 
 def validate_all_checks(checks: Tuple[BaseCheck, ...], dfs: Dict[str, Any], backend: Backend) -> None:
     errors = []
     for check in checks:
         try:
+            print("validating a check")
             validate_check(check, dfs, backend)
         except ValueError as e:
-            errors.append(f"Check '{check.get_name()}' failed: {e}")
+            errors.append(f"Check '{check.name}' failed: {e}")
     if errors:
         raise ValueError("One or more checks are invalid:\n- " + "\n- ".join(errors))
 
@@ -92,7 +91,7 @@ class Validator:
         results = []
 
         for check in self.checks:
-            table_name = check.get_table()
+            table_name = check.table
             df = self.dataframes.get(table_name) if table_name else None
 
             if isinstance(check, UniquenessCheck):
@@ -103,8 +102,10 @@ class Validator:
                 result = self.backend.run_sql_check(check, self.dataframes, table_name)
             elif isinstance(check, IsInCheck):
                 result = self.backend.run_isin_check(check, self.dataframes, table_name)
+            elif isinstance(check, NotNull):
+                result = self.backend.run_not_null_check(check, df, table_name)
             else:
-                result = CheckResult(check.get_name(), False, "Unknown check type")
+                result = CheckResult(check.name, False, "Unknown check type")
 
             results.append(result)
 
