@@ -9,10 +9,8 @@ import duckdb
 
 @dataclass
 class QueryResult:
-    result: pl.DataFrame
+    df: pl.DataFrame
     error_message: Optional[str]
-    ts_execution_start: datetime
-    ts_execution_end: datetime
 
 class Backend(ABC):
     """Abstract base class for all backends."""
@@ -153,10 +151,11 @@ class PandasBackend(DataFrameBackend):
         print(f"Pandas validation with {len(self.dfs)} DataFrames: {list(self.dfs.keys())}")
         # Implement Pandas-specific validation logic
         for check in checks:
-            self.validate_check(check)
+            self.run_check(check)
 
-    def validate_check(self, check: BaseCheck) -> CheckResult:
+    def run_check(self, check: BaseCheck) -> CheckResult:
         print(f"validating Check: {check.computed_name}")
+        ts_start = datetime.now()
 
         rows = pl.DataFrame()
 
@@ -170,8 +169,14 @@ class PandasBackend(DataFrameBackend):
             rows = self.validate_raw_sql(check.query,
                                    self.dfs)
             
+        ts_end = datetime.now()
+
+        # TODO: error message hierhin bekommen
+        # und mit Funktion status usw. ableiten wie alte Implementierung
         check_result = CheckResult(
-            failed_rows = rows
+            failed_rows = rows,
+            ts_start = ts_start,
+            ts_end = ts_end,
         )
 
         print(check_result)
@@ -185,39 +190,31 @@ class PandasBackend(DataFrameBackend):
         query = "select * "
         return query
 
-    # TODO: sollte glaube nur df zurückliefern
-    # QueryResult an anderer Stelle zusammenbauen
+    # TODO: evtl. nicht QueryResult verwenden
     def execute_duckdb_query(self, query: str, dfs: dict[str, Any]) -> QueryResult:
         conn = duckdb.connect()
-        ts_start = datetime.now()
         try:
             for df_name, df in dfs.items():
                 conn.register(df_name, df)
-            result = conn.execute(query).pl()
-            ts_end = datetime.now()
-            return QueryResult(
-                result=result,
-                error_message=None,
-                ts_execution_start=ts_start,
-                ts_execution_end=ts_end,
-            )
+            df_duckdb_result = conn.execute(query).pl()
+            error_message = None
         except Exception as e:
-            ts_end = datetime.now()
-            return QueryResult(
-                result=pl.DataFrame(),
-                error_message=str(e),
-                ts_execution_start=ts_start,
-                ts_execution_end=ts_end,
-            )
+            df=pl.DataFrame(),
+            error_message=str(e),
         finally:
             conn.close()
+
+        return QueryResult(
+            df=df_duckdb_result,
+            error_message=error_message,
+        )
 
 
     def validate_raw_sql(self,
                         query: str,
                         dfs: dict[str, Any]):
         result = self.execute_duckdb_query(query=query, dfs = dfs)
-        return result.result # TODO: refactor. QueryResult???
+        return result.df # TODO: refactor. QueryResult???
 
 class PySparkBackend(DataFrameBackend):
     def _validate_dataframe_types(self) -> None:
