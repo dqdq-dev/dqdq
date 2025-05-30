@@ -9,14 +9,6 @@ def validate_check(check: BaseCheck, dfs: dict[str, Any], backend: Any) -> None:
     if isinstance(check, SQLCheck):
         return  # SQLCheck uses query-based table names, no table validation needed
 
-    print("INTERNAL STUFF")
-    print(check)
-    print(check.severity)
-    print(check._name)
-    print(check._table)
-    print(check.name)
-    print(check.table)
-
     if not check.table:
         raise ValueError(
             f"Check '{check.name}' is missing a 'table' attribute, required for all checks except SQLCheck. "

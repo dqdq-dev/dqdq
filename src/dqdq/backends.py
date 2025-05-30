@@ -1,149 +1,194 @@
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from typing import List, Dict, Any, Union, Optional
+from .checks import CheckResult, BaseCheck, NotNull, SQLCheck
+
+from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Optional
-
 import polars as pl
+import duckdb
 
-from .checks import BaseCheck, IsInCheck, NotNull, RangeCheck, SQLCheck, UniquenessCheck
-from .dependencies import DependencyChecker
-from .results import CheckResult, CheckResultStatus, QueryResult
-
+@dataclass
+class QueryResult:
+    result: pl.DataFrame
+    error_message: Optional[str]
+    ts_execution_start: datetime
+    ts_execution_end: datetime
 
 class Backend(ABC):
+    """Abstract base class for all backends."""
+    
+    @property
+    def backend_type(self) -> str:
+        """Return backend type derived from class name."""
+        return self.__class__.__name__.replace('Backend', '').lower()
+    
     @abstractmethod
-    def run_uniqueness_check(self, check: UniquenessCheck, df: Any, table_name: str) -> CheckResult:
+    def validate(self, checks: List[BaseCheck]) -> None:
+        """Validate checks using backend-specific logic."""
         pass
-
-    @abstractmethod
-    def run_range_check(self, check: RangeCheck, df: Any, table_name: str) -> CheckResult:
-        pass
-
-    @abstractmethod
-    def run_sql_check(self, check: SQLCheck, dfs: Mapping[str, Any]) -> CheckResult:
-        pass
-
-    @abstractmethod
-    def run_isin_check(self, check: IsInCheck, dfs: Mapping[str, Any], table_name: Optional[str]) -> CheckResult:
-        pass
-
-    @abstractmethod
-    def run_not_null_check(self, check: NotNull, df: Any, table_name: str) -> CheckResult:
-        pass
-
-    def _create_check_result(
-        self, query_result: QueryResult, check: BaseCheck, query: Optional[str] = None
-    ) -> CheckResult:
-        """Create a CheckResult from a QueryResult."""
-        if query_result.error_message:
-            status = CheckResultStatus.EXECUTION_ERROR
-            failed_rows = pl.DataFrame()
-            error_message = query_result.error_message
-        else:
-            failed_rows = query_result.result
-            status = CheckResultStatus.PASSED if len(failed_rows) == 0 else CheckResultStatus.FAILED
-            error_message = None
-
-        return CheckResult(
-            check=check,
-            status=status,
-            failed_rows=failed_rows,
-            error_message=error_message,
-            ts_execution_start=query_result.ts_execution_start,
-            ts_execution_end=query_result.ts_execution_end,
-            query=query,
-        )
 
 
 class DataFrameBackend(Backend):
-    """Base class for backends that operate on local DataFrames (e.g., Pandas, Polars, PySpark)."""
+    """Base class for backends that work with local DataFrames."""
 
-    pass
+    def __init__(self, dfs: Optional[Dict[str, Any]] = None, df: Optional[Any] = None):
+        """
+        Initialize with a dictionary of DataFrames or a single DataFrame.
 
+        Args:
+            dfs: Dictionary mapping table names to DataFrames
+            df: Single DataFrame, which will be assigned a default name "df"
+        """
+        self._normalize_dfs(df=df, dfs=dfs)
+        self._validate_dataframe_types()
+    
+    def _normalize_dfs(self, dfs: Optional[Dict[str, Any]] = None, df: Optional[Any] = None) -> None:
+        if (dfs is None and df is None) or (dfs is not None and df is not None):
+            raise ValueError("You must provide exactly one of 'dfs' or 'df', not both or neither.")
+
+        if df is not None:
+            self.dfs = {"df": df}
+        else:
+            if not isinstance(dfs, dict):
+                raise TypeError("dfs must be a dictionary mapping table names to DataFrames")
+            self.dfs = dfs
+    
+    @abstractmethod
+    def _validate_dataframe_types(self) -> None:
+        """Validate that DataFrames are of the correct type for this backend."""
+        pass
+    
+    def get_available_tables(self) -> List[str]:
+        """Return list of available table names."""
+        return list(self.dfs.keys())
 
 class RemoteBackend(Backend):
-    """Base class for backends that operate on remote tables (e.g., Athena, BigQuery)."""
+    """Base class for backends that connect to remote services."""
+    
+    def __init__(self, auth_config: Dict[str, Any], **connection_params):
+        """
+        Initialize with authentication configuration.
+        
+        Args:
+            auth_config: Authentication configuration dictionary
+            **connection_params: Additional connection parameters
+        """
+        self.auth_config = auth_config
+        self.connection_params = connection_params
+        self._connection = None
+        self._validate_auth_config()
+    
+    def _validate_auth_config(self) -> None:
+        """Validate authentication configuration."""
+        if not isinstance(self.auth_config, dict):
+            raise TypeError("auth_config must be a dictionary")
+        
+        required_fields = self._get_required_auth_fields()
+        missing_fields = [field for field in required_fields if field not in self.auth_config]
+        
+        if missing_fields:
+            raise ValueError(f"Missing required authentication fields: {missing_fields}")
+    
+    @abstractmethod
+    def _get_required_auth_fields(self) -> List[str]:
+        """Return list of required authentication fields."""
+        pass
+    
+    @abstractmethod
+    def _create_connection(self) -> Any:
+        """Create connection to remote service."""
+        pass
+    
+    def setup(self) -> None:
+        """Setup connection to remote service."""
+        if self._connection is None:
+            self._connection = self._create_connection()
+    
+    def get_available_tables(self) -> List[str]:
+        """Return list of available tables. Override in subclasses if needed."""
+        # For remote backends, this might query the catalog
+        # Default implementation returns empty list
+        return []
+    
+    def close(self) -> None:
+        """Close connection to remote service."""
+        if self._connection:
+            self._close_connection()
+            self._connection = None
+    
+    def _close_connection(self) -> None:
+        """Close the connection. Override if needed."""
+        pass
 
-    pass
-
-
-# class PandasBackend(DataFrameBackend):
-#     DEPENDENCIES = ["pandas", "duckdb"]
-
-#     def __init__(self):
-#         DependencyChecker.check(self.DEPENDENCIES, "PandasBackend")
-#         import duckdb
-#         import pandas as pd
-
-#         self.pd = pd
-#         self.duckdb = duckdb
-
-#     def _execute_duckdb_query(
-#         self, query: str, dfs: dict[str, Any], table_name: Optional[str]
-#     ) -> tuple[bool, str, pl.DataFrame]:
-#         conn = self.duckdb.connect()
-#         try:
-#             for df_name, df in dfs.items():
-#                 conn.register(df_name, df)
-#             result = conn.execute(query).pl()
-#             print(type(result))
-#             passed = len(result) == 0
-#             details = f"Found {len(result)} rows matching query" if not passed else "No rows matched query"
-#             return passed, details, result
-#         except Exception as e:
-#             return False, f"Query failed: {e!s}", pl.DataFrame()
-#         finally:
-#             conn.close()
-
-#     def run_uniqueness_check(self, check: UniquenessCheck, df: Any, table_name: Optional[str]) -> CheckResult:
-#         if not isinstance(check, UniquenessCheck):
-#             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
-#         if not table_name:
-#             return CheckResult(check.name, False, "Table name required")
-#         dfs = {table_name: df} if df is not None else {}
-#         if not dfs:
-#             return CheckResult(check.name, False, f"No DataFrame provided for table '{table_name}'")
-#         query = f"SELECT {', '.join(check.columns)} FROM {table_name} GROUP BY {', '.join(check.columns)} HAVING COUNT(*) > 1"
-#         passed, details, result = self._execute_duckdb_query(query, dfs, table_name)
-#         return CheckResult(
-#             check=check,
-#             status=CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
-#             details=details,
-#             failed_rows=result,
-#             error_message=None,
-#             ts_execution_start=None,
-#             ts_execution_end=None,
-#         )
-
-#     def run_sql_check(self, check: SQLCheck, dfs: dict[str, Any], table_name: Optional[str]) -> CheckResult:
-#         if not isinstance(check, SQLCheck):
-#             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
-#         query = check.query
-#         passed, details, result = self._execute_duckdb_query(query, dfs, table_name)
-#         return CheckResult(
-#             check=check,
-#             status=CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
-#             details=details,
-#             failed_rows=result,
-#             error_message=None,
-#             ts_execution_start=None,
-#             ts_execution_end=None,
-#         )
-
-
+# DataFrame Backend Implementations
 class PolarsBackend(DataFrameBackend):
-    DEPENDENCIES = ("polars", "duckdb")
+    def _validate_dataframe_types(self) -> None:
+        """Validate that all DataFrames are Polars DataFrames."""
+        try:
+            import polars as pl
+        except ImportError:
+            raise ImportError("polars is required for PolarsBackend")
+        
+        for name, df in self.dfs.items():
+            if not isinstance(df, pl.DataFrame):
+                raise TypeError(f"DataFrame '{name}' must be a polars.DataFrame, got {type(df)}")
+    
+    def validate(self, checks: List[BaseCheck]) -> None:
+        print(f"Polars validation with {len(self.dfs)} DataFrames: {list(self.dfs.keys())}")
+        # Implement Polars-specific validation logic
 
-    def __init__(self) -> None:
-        DependencyChecker.check(self.DEPENDENCIES, "PolarsBackend")
-        import duckdb
-        import polars as pl
+class PandasBackend(DataFrameBackend):
+    def _validate_dataframe_types(self) -> None:
+        """Validate that all DataFrames are Pandas DataFrames."""
+        try:
+            import pandas as pd
+        except ImportError:
+            raise ImportError("pandas is required for PandasBackend")
+        
+        for name, df in self.dfs.items():
+            if not isinstance(df, pd.DataFrame):
+                raise TypeError(f"DataFrame '{name}' must be a pandas.DataFrame, got {type(df)}")
+    
+    def validate(self, checks: List[BaseCheck]) -> None:
+        print(f"Pandas validation with {len(self.dfs)} DataFrames: {list(self.dfs.keys())}")
+        # Implement Pandas-specific validation logic
+        for check in checks:
+            self.validate_check(check)
 
-        self.pl = pl
-        self.duckdb = duckdb
+    def validate_check(self, check: BaseCheck) -> CheckResult:
+        print(f"validating Check: {check.computed_name}")
 
-    def _execute_duckdb_query(self, query: str, dfs: Mapping[str, Any]) -> QueryResult:
-        conn = self.duckdb.connect()
+        rows = pl.DataFrame()
+
+        if isinstance(check,NotNull):
+            if check.table is None:
+                check.table = "df"
+            rows = self.validate_not_null(check.table,
+                                   check.columns,
+                                   self.dfs)
+        if isinstance(check,SQLCheck):
+            rows = self.validate_raw_sql(check.query,
+                                   self.dfs)
+            
+        check_result = CheckResult(
+            failed_rows = rows
+        )
+
+        print(check_result)
+
+        return check_result
+
+    def validate_not_null(self,
+                          table: Optional[str],
+                          columns: list[str],
+                          dfs: dict[str, Any]) -> pl.DataFrame:
+        query = "select * "
+        return query
+
+    # TODO: sollte glaube nur df zurückliefern
+    # QueryResult an anderer Stelle zusammenbauen
+    def execute_duckdb_query(self, query: str, dfs: dict[str, Any]) -> QueryResult:
+        conn = duckdb.connect()
         ts_start = datetime.now()
         try:
             for df_name, df in dfs.items():
@@ -167,252 +212,115 @@ class PolarsBackend(DataFrameBackend):
         finally:
             conn.close()
 
-    def run_not_null_check(self, check: NotNull, df: Any, table_name: str) -> CheckResult:
-        dfs = {table_name: df}
-        null_conditions = [f"{col} IS NULL" for col in check.columns]
-        where_clause = " AND ".join(null_conditions)  # change to " OR " if checking for any nulls
-        query = f"SELECT * FROM {table_name} WHERE {where_clause}"
-        query_result = self._execute_duckdb_query(query, dfs)
-        return self._create_check_result(query_result, check, query)
 
-    def run_uniqueness_check(self, check: UniquenessCheck, df: Any, table_name: str) -> CheckResult:
-        dfs = {table_name: df}
-        query = f"SELECT {', '.join(check.columns)} FROM {table_name} GROUP BY {', '.join(check.columns)} HAVING COUNT(*) > 1"
-        query_result = self._execute_duckdb_query(query, dfs)
-        return self._create_check_result(query_result, check, query)
+    def validate_raw_sql(self,
+                        query: str,
+                        dfs: dict[str, Any]):
+        result = self.execute_duckdb_query(query=query, dfs = dfs)
+        return result.result # TODO: refactor. QueryResult???
 
-    def run_range_check(self, check: RangeCheck, df: Any, table_name: str) -> CheckResult:
-        dfs = {table_name: df}
-        query = f"SELECT * FROM {table_name} WHERE {check.column} < {check.min_val} OR {check.column} > {check.max_val}"
-        query_result = self._execute_duckdb_query(query, dfs)
-        return self._create_check_result(query_result, check, query)
+class PySparkBackend(DataFrameBackend):
+    def _validate_dataframe_types(self) -> None:
+        """Validate that all DataFrames are PySpark DataFrames."""
+        try:
+            from pyspark.sql import DataFrame as SparkDataFrame
+        except ImportError:
+            raise ImportError("pyspark is required for PySparkBackend")
+        
+        for name, df in self.dfs.items():
+            if not isinstance(df, SparkDataFrame):
+                raise TypeError(f"DataFrame '{name}' must be a pyspark.sql.DataFrame, got {type(df)}")
+    
+    def validate(self, checks: List[BaseCheck]) -> None:
+        print(f"PySpark validation with {len(self.dfs)} DataFrames: {list(self.dfs.keys())}")
+        # Implement PySpark-specific validation logic
 
-    def run_sql_check(self, check: SQLCheck, dfs: Mapping[str, Any]) -> CheckResult:
-        query = check.query
-        query_result = self._execute_duckdb_query(query, dfs)
-        return self._create_check_result(query_result, check, query)
+# Remote Backend Implementations
+class AthenaBackend(RemoteBackend):
+    def __init__(self, session: Optional[Any] = None, **connection_params):
+        """
+        Initialize Athena backend.
+        
+        Args:
+            session: boto3.Session instance, or None for default session
+            **connection_params: Additional parameters like s3_staging_dir, region
+        """
+        # For Athena, we don't need traditional auth_config - user handles authentication via session
+        super().__init__(auth_config={}, **connection_params)
+        self.session = session
+    
+    def _get_required_auth_fields(self) -> List[str]:
+        """No required auth fields - user handles authentication via session."""
+        return []
+    
+    def _create_connection(self) -> Any:
+        """Create Athena client from session."""
+        try:
+            import boto3
+        except ImportError:
+            raise ImportError("boto3 is required for AthenaBackend")
+        
+        if self.session is None:
+            # Use default session (respects environment variables, IAM roles, etc.)
+            session = boto3.Session()
+            print("Using default AWS session for Athena")
+        else:
+            session = self.session
+            print("Using provided boto3 Session for Athena")
+        
+        return session.client('athena')
+    
+    def validate(self, checks: List[BaseCheck]) -> None:
+        print("Athena validation with session-based authentication")
+        # Implement Athena-specific validation logic
 
-    def run_isin_check(self, check: IsInCheck, dfs: Mapping[str, Any], table_name: Optional[str]) -> CheckResult:
-        query = f"SELECT * FROM {table_name} WHERE {check.column} NOT IN (SELECT {check.reference_column} FROM {check.reference_table})"
-        query_result = self._execute_duckdb_query(query, dfs)
-        return self._create_check_result(query_result, check, query)
+class BigQueryBackend(RemoteBackend):
+    def _get_required_auth_fields(self) -> List[str]:
+        return ["project_id", "credentials_path"]
+    
+    def _create_connection(self) -> Any:
+        """Create connection to Google BigQuery."""
+        try:
+            from google.cloud import bigquery
+        except ImportError:
+            raise ImportError("google-cloud-bigquery is required for BigQueryBackend")
+        
+        print(f"Connecting to BigQuery project {self.auth_config['project_id']}")
+        return bigquery.Client(
+            project=self.auth_config['project_id'],
+            # In practice, you'd handle credentials properly
+        )
+    
+    def validate(self, checks: List[BaseCheck]) -> None:
+        print(f"BigQuery validation for project {self.auth_config['project_id']}")
+        # Implement BigQuery-specific validation logic
 
-
-# class PySparkBackend(DataFrameBackend):
-#     DEPENDENCIES = ["pyspark"]
-
-#     def __init__(self, spark: Any = None):
-#         DependencyChecker.check(self.DEPENDENCIES, "PySparkBackend")
-#         from pyspark.sql import SparkSession
-
-#         self.spark = spark or SparkSession.builder.appName("DataQuality").getOrCreate()
-
-#     def _execute_spark_query(
-#         self, query: str, dfs: dict[str, Any], table_name: Optional[str]
-#     ) -> tuple[bool, str, pl.DataFrame]:
-#         try:
-#             for df_name, df in dfs.items():
-#                 df.createOrReplaceTempView(df_name)
-#             result = self.spark.sql(query)
-#             result = pl.from_pandas(result.toPandas())
-#             passed = len(result) == 0
-#             details = f"Found {len(result)} rows matching query" if not passed else "No rows matched query"
-#             return passed, details, result
-#         except Exception as e:
-#             return False, f"Query failed: {e!s}", pl.DataFrame()
-
-#     def run_uniqueness_check(self, check: UniquenessCheck, df: Any, table_name: Optional[str]) -> CheckResult:
-#         if not isinstance(check, UniquenessCheck):
-#             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
-#         if not table_name:
-#             return CheckResult(check.name, False, "Table name required")
-#         dfs = {table_name: df} if df is not None else {}
-#         if not dfs:
-#             return CheckResult(check.name, False, f"No DataFrame provided for table '{table_name}'")
-#         query = f"SELECT {', '.join(check.columns)} FROM {table_name} GROUP BY {', '.join(check.columns)} HAVING COUNT(*) > 1"
-#         passed, details, result = self._execute_spark_query(query, dfs, table_name)
-#         return CheckResult(
-#             check=check,
-#             status=CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
-#             details=details,
-#             failed_rows=result,
-#             error_message=None,
-#             ts_execution_start=None,
-#             ts_execution_end=None,
-#         )
-
-#     def run_sql_check(self, check: SQLCheck, dfs: dict[str, Any], table_name: Optional[str]) -> CheckResult:
-#         if not isinstance(check, SQLCheck):
-#             return CheckResult("Unknown", False, f"Invalid check type: {type(check).__name__}")
-#         query = check.query
-#         passed, details, result = self._execute_spark_query(query, dfs, table_name)
-#         return CheckResult(
-#             check=check,
-#             status=CheckResultStatus.PASSED if passed else CheckResultStatus.FAILED,
-#             details=details,
-#             failed_rows=result,
-#             error_message=None,
-#             ts_execution_start=None,
-#             ts_execution_end=None,
-#         )
-
-
-# class AthenaBackend(RemoteBackend):
-#     DEPENDENCIES = ["boto3", "awswrangler"]
-
-#     def __init__(
-#         self,
-#         database: str,
-#         output_location: str,
-#         region: str = "us-east-1",
-#         profile_name: Optional[str] = None,
-#         access_key_id: Optional[str] = None,
-#         secret_access_key: Optional[str] = None,
-#         session_token: Optional[str] = None,
-#     ):
-#         DependencyChecker.check(self.DEPENDENCIES, "AthenaBackend")
-#         import awswrangler as wr
-#         import boto3
-#         import botocore.exceptions
-
-#         # Validate inputs
-#         if not database:
-#             raise ValueError("Database name must be provided (e.g., 'schema').")
-#         if not output_location.startswith("s3://"):
-#             raise ValueError("Output location must be a valid S3 URI (e.g., 's3://my-bucket/athena-output/').")
-
-#         # Initialize boto3 session
-#         try:
-#             if access_key_id and secret_access_key:
-#                 self.session = boto3.Session(
-#                     aws_access_key_id=access_key_id,
-#                     aws_secret_access_key=secret_access_key,
-#                     aws_session_token=session_token,
-#                     region_name=region,
-#                 )
-#             elif profile_name:
-#                 self.session = boto3.Session(profile_name=profile_name, region_name=region)
-#             else:
-#                 self.session = boto3.Session(region_name=region)
-#         except botocore.exceptions.NoCredentialsError:
-#             raise RuntimeError(
-#                 "No AWS credentials found. To resolve:\n"
-#                 "- For AWS Glue/Lambda: Ensure the execution role has Athena and S3 permissions.\n"
-#                 "- For local/external: Set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY environment variables, "
-#                 "or configure credentials in ~/.aws/credentials.\n"
-#                 "- Alternatively, provide access_key_id and secret_access_key, or specify a profile_name.\n"
-#                 "See https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-quickstart.html for details."
-#             )
-#         except botocore.exceptions.ClientError as e:
-#             error_code = e.response.get("Error", {}).get("Code", "Unknown")
-#             if error_code == "InvalidClientTokenId":
-#                 raise RuntimeError(
-#                     f"Invalid AWS credentials provided: {e!s}. To resolve:\n"
-#                     "- Verify access_key_id and secret_access_key are correct.\n"
-#                     "- Ensure the AWS profile '{profile_name}' exists in ~/.aws/credentials if using profile_name.\n"
-#                     "- Check that the IAM role has valid permissions if running in AWS Glue/Lambda.\n"
-#                     "Test credentials with: aws sts get-caller-identity"
-#                 )
-#             raise RuntimeError(f"Failed to initialize boto3 session: {e!s}")
-#         except botocore.exceptions.ProfileNotFound:
-#             raise RuntimeError(
-#                 f"AWS profile '{profile_name}' not found in ~/.aws/credentials. To resolve:\n"
-#                 "- Run 'aws configure --profile {profile_name}' to set up the profile.\n"
-#                 "- Or provide access_key_id and secret_access_key, or use default credentials.\n"
-#                 "See https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-profiles.html for details."
-#             )
-
-#         self.database = database
-#         self.output_location = output_location.rstrip("/")
-
-#         # Verify Athena connectivity
-#         try:
-#             test_query = "SELECT 1 AS test"
-#             result = wr.athena.read_sql_query(
-#                 sql=test_query,
-#                 database=self.database,
-#                 s3_output=self.output_location,
-#                 boto3_session=self.session,
-#             )
-#             if not len(result) == 1 or result.iloc[0]["test"] != 1:
-#                 raise RuntimeError("Athena connection test failed: Invalid response from test query.")
-#         except botocore.exceptions.ClientError as e:
-#             error_code = e.response.get("Error", {}).get("Code", "Unknown")
-#             if error_code == "AccessDeniedException":
-#                 raise RuntimeError(
-#                     f"Access denied to Athena or S3: {e!s}. To resolve:\n"
-#                     "- Ensure the IAM role/user has permissions: athena:StartQueryExecution, athena:GetQueryResults, s3:PutObject.\n"
-#                     "- For S3 output '{self.output_location}', verify the bucket exists and the IAM role has write access.\n"
-#                     "- Example IAM policy: https://docs.aws.amazon.com/athena/latest/ug/example-policies.html\n"
-#                     "- If running in AWS Glue/Lambda, check the execution role's trust policy and permissions."
-#                 )
-#             elif error_code == "InvalidRequestException":
-#                 raise RuntimeError(
-#                     f"Database '{self.database}' does not exist in Athena. To resolve:\n"
-#                     "- Create the database in Athena: 'CREATE DATABASE {self.database}' via the AWS Console or CLI.\n"
-#                     "- Verify the database name is correct and accessible in region '{region}'.\n"
-#                     "- See https://docs.aws.amazon.com/athena/latest/ug/creating-databases.html for details."
-#                 )
-#             elif error_code == "NoSuchBucket":
-#                 raise RuntimeError(
-#                     f"S3 bucket for output location '{self.output_location}' does not exist. To resolve:\n"
-#                     "- Create the S3 bucket in region '{region}' using the AWS Console or CLI: 'aws s3 mb {self.output_location}'.\n"
-#                     "- Ensure the bucket name is correct and the IAM role has s3:PutObject permission.\n"
-#                     "- See https://docs.aws.amazon.com/athena/latest/ug/querying.html#query-results-specify-location for details."
-#                 )
-#             raise RuntimeError(f"Failed to connect to Athena: {e!s}")
-#         except botocore.exceptions.EndpointConnectionError:
-#             raise RuntimeError(
-#                 f"Cannot connect to AWS region '{region}'. To resolve:\n"
-#                 "- Verify the region is correct (e.g., 'us-east-1').\n"
-#                 "- Check network connectivity to AWS services.\n"
-#                 "- If running in a VPC, ensure the VPC has an Athena endpoint or internet access.\n"
-#                 "- See https://docs.aws.amazon.com/athena/latest/ug/connectivity.html for details."
-#             )
-#         except Exception as e:
-#             raise RuntimeError(
-#                 f"Unexpected error connecting to Athena: {e!s}. To troubleshoot:\n"
-#                 "- Verify database '{self.database}' and S3 output '{self.output_location}' are correct.\n"
-#                 "- Test connectivity with: aws athena list-databases --region {region}\n"
-#                 "- Check AWS credentials and permissions: aws sts get-caller-identity\n"
-#                 "- See https://docs.aws.amazon.com/athena/latest/ug/troubleshooting.html for more help."
-#             )
-
-#     def _execute_athena_query(self, query: str) -> tuple[bool, str]:
-#         """Execute an Athena query and return (passed, details)."""
-#         import awswrangler as wr
-#         import botocore.exceptions
-
-#         try:
-#             result = wr.athena.read_sql_query(
-#                 sql=query,
-#                 database=self.database,
-#                 s3_output=self.output_location,
-#                 boto3_session=self.session,
-#             )
-#             passed = len(result) == 0
-#             details = f"Found {len(result)} rows matching query" if not passed else "No rows matched query"
-#             return passed, details
-#         except botocore.exceptions.ClientError as e:
-#             error_code = e.response.get("Error", {}).get("Code", "Unknown")
-#             if error_code == "InvalidRequestException":
-#                 return False, (
-#                     f"Query failed: {e!s}. Possible causes:\n"
-#                     "- Table in query does not exist in database '{self.database}'.\n"
-#                     "- Query syntax is invalid for Athena.\n"
-#                     "- Verify table names and query: {query}\n"
-#                     "- See https://docs.aws.amazon.com/athena/latest/ug/querying.html for Athena SQL reference."
-#                 )
-#             return False, f"Query failed: {e!s}"
-#         except Exception as e:
-#             return False, f"Query failed: {e!s}"
-
-
-# class BigQueryBackend(RemoteBackend):
-#     DEPENDENCIES = ["bigquery"]
-
-#     def __init__(self, connection: Any = None):
-#         DependencyChecker.check(self.DEPENDENCIES, "BigQueryBackend")
-#         from google.cloud import bigquery
-
-#         self.connection = connection or bigquery.Client()
+class SnowflakeBackend(RemoteBackend):
+    def _get_required_auth_fields(self) -> List[str]:
+        return ["user", "password", "account", "warehouse", "database", "schema"]
+    
+    def _create_connection(self) -> Any:
+        """Create connection to Snowflake."""
+        try:
+            import snowflake.connector
+        except ImportError:
+            raise ImportError("snowflake-connector-python is required for SnowflakeBackend")
+        
+        print(f"Connecting to Snowflake account {self.auth_config['account']}")
+        return snowflake.connector.connect(
+            user=self.auth_config['user'],
+            password=self.auth_config['password'],
+            account=self.auth_config['account'],
+            warehouse=self.auth_config['warehouse'],
+            database=self.auth_config['database'],
+            schema=self.auth_config['schema']
+        )
+    
+    def _close_connection(self) -> None:
+        """Close Snowflake connection."""
+        if self._connection:
+            self._connection.close()
+    
+    def validate(self, checks: List[BaseCheck]) -> None:
+        print(f"Snowflake validation for {self.auth_config['database']}.{self.auth_config['schema']}")
+        # Implement Snowflake-specific validation logic

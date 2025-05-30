@@ -1,9 +1,35 @@
-from typing import Any
+from typing import Any, Optional
 
 import numpy as np
 import polars as pl
 
 from src.dqdq import PolarsBackend, SeverityLevel, SQLCheck, UniquenessCheck, Validator
+
+
+def my_unique_check(
+    column: str, table: str = "df", name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL
+) -> SQLCheck:
+    query = f"""
+    SELECT {column}, COUNT(*) AS cnt
+    FROM {table}
+    GROUP BY {column}
+    HAVING COUNT(*) > 1
+    """
+
+    if not name:
+        name = "checking uniqueness"
+
+    return SQLCheck(query=query, name=name, severity=severity)
+
+
+# def uniqueness_check(table: str, column: str, name: str = None, severity: Severity = Severity.HIGH) -> SqlCheck:
+#     sql = f"""
+#     SELECT {column}, COUNT(*) AS cnt
+#     FROM {table}
+#     GROUP BY {column}
+#     HAVING COUNT(*) > 1
+#     """
+#     return SqlCheck(sql=sql, name=name or f"uniqueness_{column}", severity=severity)
 
 
 class GreaterThanCheck(SQLCheck):
@@ -38,6 +64,7 @@ def test_simple() -> None:
         GreaterThanCheck(column="amount", threshold=150, severity=SeverityLevel.WARNING),
         SQLCheck(query="select id, amount from df where amount > 1000", name="amount zu hoch"),
         GreaterThanCheck(column="amount", threshold=150),
+        my_unique_check(column="id", table="df"),
     ]
 
     validator = Validator(backend=PolarsBackend(), checks=checks, df=df_users)
@@ -46,6 +73,5 @@ def test_simple() -> None:
     print(result)
 
     report = result.to_html_report(max_rows=100)
-    print(report)
-    # with open("polars_unique.html", "w") as f:
-    #     f.write(report)
+    with open("polars_unique.html", "w") as f:
+        f.write(report)
