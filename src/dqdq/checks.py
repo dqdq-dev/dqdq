@@ -1,6 +1,8 @@
+from dataclasses import dataclass
+from datetime import datetime
 from enum import Enum
-from typing import Optional, Any, List, Union
-from dataclasses import dataclass, field
+from typing import Any, Optional, Union
+
 import polars as pl
 
 
@@ -8,15 +10,12 @@ class SeverityLevel(str, Enum):
     WARNING = "WARNING"
     CRITICAL = "CRITICAL"
 
+
 class CheckResultStatus(Enum):
     PASSED = "PASSED"
     FAILED = "FAILED"
     EXECUTION_ERROR = "EXECUTION_ERROR"
 
-# TODO: da gehört viel mehr rein, siehe alte implementierung
-@dataclass()
-class CheckResult:
-    failed_rows: pl.DataFrame
 
 @dataclass()
 class BaseCheck:
@@ -26,24 +25,70 @@ class BaseCheck:
     @property
     def computed_name(self) -> str:
         return self.name or self.__class__.__name__
-    
+
+
 @dataclass(kw_only=True)
 class SQLCheck(BaseCheck):
     query: str
 
+    def compile_query(self) -> str:
+        return self.query
+
+
+# @dataclass(kw_only=True)
+# class TemplatedCheck(BaseCheck):
+#     table: Optional[str] = None
+
+
 @dataclass(kw_only=True)
-class TemplatedCheck(BaseCheck):
+class TemplatedCheck:
     table: Optional[str] = None
+
 
 @dataclass(kw_only=True)
 class TemplatedMultiCheck(BaseCheck):
     tables: str
 
 
+@dataclass()
+class CheckResult:
+    check: BaseCheck
+    ts_execution_start: datetime
+    ts_execution_end: datetime
+    df_result: Optional[pl.DataFrame] = None
+    error_message: Optional[str] = None
+    query_run: Optional[str] = None
+
+    @property
+    def status(self) -> CheckResultStatus:
+        if self.error_message is not None:
+            return CheckResultStatus.EXECUTION_ERROR
+
+        if (self.df_result is not None) and (len(self.df_result) > 0):
+            return CheckResultStatus.FAILED
+
+        return CheckResultStatus.PASSED
+
+    @property
+    def execution_time(self) -> float:
+        return (self.ts_execution_end - self.ts_execution_start).total_seconds()
+
+    @property
+    def check_query(self) -> str:
+        return self.query_run or "No SQL query used to run check"
+
+
+@dataclass
+class CheckResultReporting:
+    check: BaseCheck
+    check_result: CheckResult
+    ts_execution_start: datetime
+    ts_execution_end: datetime
+
 
 # def duplicates_sql_check(columns: list[str]) -> SQLCheck:
 
-#     custom_query = 
+#     custom_query =
 #     return SQLCheck(query=custom_query)
 
 # class SQLCheck(BaseCheck):
@@ -51,24 +96,27 @@ class TemplatedMultiCheck(BaseCheck):
 #         super().__init__(*args, **kwargs)
 #         self.query = query
 
+
 @dataclass(kw_only=True)
-class NotNull(TemplatedCheck):
-    source: Union[str, Any]
-    columns: List[str]
+class NotNull(BaseCheck, TemplatedCheck):
+    table: Union[str, Any]
+    columns: list[str]
 
     @property
     def computed_name(self) -> str:
-        source_name = self.source if isinstance(self.source, str) else "DataFrame"
+        source_name = self.table if isinstance(self.table, str) else "DataFrame"
         return self.name or f"{self.__class__.__name__} on {source_name}({', '.join(self.columns)})"
 
-def check_sql(query: str, name: Optional[str]):
+
+def check_sql(query: str, name: Optional[str]) -> SQLCheck:
     return SQLCheck(query=query, name=name)
+
 
 def check_not_null(
     *,
     table: Optional[str] = None,
     df: Optional[Any] = None,
-    columns: Union[str, List[str]],
+    columns: Union[str, list[str]],
     name: Optional[str] = None,
     severity: SeverityLevel = SeverityLevel.CRITICAL,
 ) -> NotNull:
@@ -79,7 +127,7 @@ def check_not_null(
     if isinstance(columns, str):
         columns = [columns]
 
-    return NotNull(source=source, columns=columns, name=name, severity=severity)
+    return NotNull(table=source, columns=columns, name=name, severity=severity)
 
 
 # class BaseCheck:

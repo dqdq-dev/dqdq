@@ -3,7 +3,7 @@ from typing import Any, Optional
 import numpy as np
 import polars as pl
 
-from src.dqdq import PolarsBackend, SeverityLevel, SQLCheck, UniquenessCheck, Validator
+from dqdq import PolarsBackend, SeverityLevel, SQLCheck, UniquenessCheck, Validator
 
 
 def my_unique_check(

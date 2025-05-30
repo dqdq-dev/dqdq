@@ -21,16 +21,16 @@ dependencies = [
     "jinja2>=3.1.5",
     "markupsafe>=3.0.2",
     "polars[pyarrow]>=1.24.0",
-    "pydantic>=2.11.5",
     "typeguard>=4.4.2",
 ]
 
 [project.optional-dependencies]
 pandas = ["pandas>=2.2.3"]
 polars = ["polars[pyarrow]>=1.24.0"]
-pyspark = [
-    "pyspark>=3.5.5",
-]
+pyspark = ["pyspark>=3.5.5"]
+aws = ["boto3>=1.38.18"]
+gcp = ["google-cloud-bigquery>=3.34.0"]
+snowflake = ["snowflake-connector-python>=3.10.0"]
 all = [
     "pandas>=2.2.3",
     "polars[pyarrow]>=1.24.0",
@@ -59,6 +59,10 @@ dev = [
     "pyspark>=3.5.5",
     "pandas>=2.2.3",
     "awswrangler>=3.11.0",
+    "google-cloud-bigquery>=3.34.0",
+    "snowflake>=1.5.1",
+    "boto3>=1.38.18",
+    "boto3-stubs>=1.38.26",
 ]
 
 [build-system]
@@ -81,7 +85,9 @@ default = false
 
 
 [tool.mypy]
-files = ["src", "tests"]
+files = ["src"]
+mypy_path = "src"
+explicit_package_bases = true
 disallow_untyped_defs = true
 disallow_any_unimported = true
 no_implicit_optional = true
@@ -98,7 +104,12 @@ filterwarnings = ["ignore::DeprecationWarning:pyspark.*"]
 target-version = "py39"
 line-length = 120
 fix = true
-exclude = ["*.ipynb"]  # Exclude Jupyter Notebook files
+exclude = ["*.ipynb",  # Exclude Jupyter Notebook files
+            "src/dqdq_2_newwer/*",
+            "new_interface.py",
+            "examples"
+          ]
+
 
 [tool.ruff.lint]
 select = [
@@ -138,6 +149,8 @@ ignore = [
     "E501",
     # DoNotAssignLambda
     "E731",
+    # nested if statements
+    "SIM102",
 ]
 
 [tool.ruff.lint.per-file-ignores]
