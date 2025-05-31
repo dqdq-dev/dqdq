@@ -6,7 +6,7 @@ from typing import Any, Optional
 import duckdb
 import polars as pl
 
-from .checks import BaseCheck, CheckResult, NotNull, SQLCheck
+from .checks import BaseCheck, CheckResult, NotNull, SQLCheck, SQLBasedCheck
 
 
 # TODO: evtl. QueryResult umbenennen
@@ -171,11 +171,14 @@ class PandasBackend(DataFrameBackend):
 
         # TODO: Mapping mit Class Types und Default
         query_result = QueryResult(df=None, error_message=None)
+        details = None
 
         if isinstance(check, NotNull):
             query_result = self.validate_not_null(check.table, check.columns, self.dfs)
-        if isinstance(check, SQLCheck):
-            query_result = self.validate_raw_sql(check.query, self.dfs)
+        if isinstance(check, SQLBasedCheck):
+            details = check.formatted_query
+            query_result = self.validate_raw_sql(query=check.compiled_query,
+                                                 dfs=self.dfs)
 
         ts_execution_end = datetime.now()
 
@@ -185,6 +188,7 @@ class PandasBackend(DataFrameBackend):
             ts_execution_end=ts_execution_end,
             df_result=query_result.df,
             error_message=query_result.error_message,
+            details=details,
         )
 
         return check_result

@@ -4,6 +4,7 @@ from enum import Enum
 from typing import Any, Optional, Union
 
 import polars as pl
+import sqlparse
 
 
 class SeverityLevel(str, Enum):
@@ -26,23 +27,93 @@ class BaseCheck:
     def computed_name(self) -> str:
         return self.name or self.__class__.__name__
 
+@dataclass(kw_only=True)
+class SQLBasedCheck(BaseCheck):
+
+    @property
+    def compiled_query(self) -> str:
+        pass
+
+    @property
+    def formatted_query(self) -> str:
+        return sqlparse.format(self.compiled_query, reindent=True, keyword_case='upper')
+
 
 @dataclass(kw_only=True)
-class SQLCheck(BaseCheck):
+class SQLCheck(SQLBasedCheck):
     query: str
 
-    def compile_query(self) -> str:
+    @property
+    def compiled_query(self) -> str:
         return self.query
-
-
-# @dataclass(kw_only=True)
-# class TemplatedCheck(BaseCheck):
-#     table: Optional[str] = None
-
-
+    
 @dataclass(kw_only=True)
-class TemplatedCheck:
+class TemplatedCheck(BaseCheck):
     table: Optional[str] = None
+
+    @property
+    def computed_name(self) -> str:
+        if self.name:
+            return self.name
+        elif self.table:
+            return f"{self.__class__.__name__} on {self.table}"
+        else:
+            return self.__class__.__name__
+
+# CAUTION: Das ist nur zur Demo wie Nutzer Checks erweitern können
+# für interne Implementierung werden je Backend je Check separate Funtionen geschrieben
+@dataclass(kw_only=True)
+class BetweenCheck(SQLBasedCheck, TemplatedCheck):
+    lower_bound: int
+    upper_bound: int
+    column: str
+    table: str
+
+    @property
+    def compiled_query(self) -> str:
+        query = f"""SELECT * 
+        FROM {self.table}
+        WHERE {self.column} BETWEEN {self.lower_bound} AND {self.upper_bound}"""
+        return query
+    
+    @property
+    def computed_name(self) -> str:
+        return f"{self.__class__.__name__} on {self.table}({self.column}) between {self.lower_bound} AND {self.upper_bound}"
+
+# CAUTION: Das ist nur zur Demo wie Nutzer Checks erweitern können
+# für interne Implementierung werden je Backend je Check separate Funtionen geschrieben
+@dataclass(kw_only=True)
+class Uniqueness(SQLBasedCheck, TemplatedCheck):
+    columns: Union[str, list[str]]
+
+    @property
+    def compiled_query(self) -> str:
+        cols = [self.columns] if isinstance(self.columns, str) else self.columns
+        cols_sql = ', '.join(cols)
+        null_checks = ' OR '.join([f"{col} IS NULL" for col in cols])
+        group_by = ', '.join(cols)
+
+        query = f"""
+        SELECT {cols_sql}, COUNT(*) as duplicate_count
+        FROM {self.table}
+        GROUP BY {group_by}
+        HAVING COUNT(*) > 1
+        """
+
+        if null_checks:
+            query = f"""
+            SELECT *
+            FROM ({query}) AS duplicates
+            WHERE NOT ({null_checks})
+            """
+        return query.strip()
+
+    @property
+    def computed_name(self) -> str:
+        cols = [self.columns] if isinstance(self.columns, str) else self.columns
+        col_str = ', '.join(cols)
+        return f"{self.__class__.__name__} on {self.table}({col_str})"
+
 
 
 @dataclass(kw_only=True)
@@ -57,7 +128,7 @@ class CheckResult:
     ts_execution_end: datetime
     df_result: Optional[pl.DataFrame] = None
     error_message: Optional[str] = None
-    query_run: Optional[str] = None
+    details: Optional[str] = None
 
     @property
     def status(self) -> CheckResultStatus:
@@ -73,9 +144,17 @@ class CheckResult:
     def execution_time(self) -> float:
         return (self.ts_execution_end - self.ts_execution_start).total_seconds()
 
+    def __str__(self) -> str:
+        details = (
+            f"Found {len(self.df_result)} rows"
+            if self.df_result is not None and len(self.df_result) > 0
+            else "No rows found"
+        )
+        return f"{self.check.name}: {self.status.value} - {details} with these rows: {self.df_result}"
+
     @property
-    def check_query(self) -> str:
-        return self.query_run or "No SQL query used to run check"
+    def failed_rows(self) -> pl.DataFrame | None:
+        return self.df_result  # or whatever the real attr is
 
 
 @dataclass
@@ -98,7 +177,7 @@ class CheckResultReporting:
 
 
 @dataclass(kw_only=True)
-class NotNull(BaseCheck, TemplatedCheck):
+class NotNull(TemplatedCheck):
     table: Union[str, Any]
     columns: list[str]
 
