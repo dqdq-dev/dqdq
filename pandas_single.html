@@ -288,15 +288,15 @@
     </style>
 </head>
 <body>
-<h1>Validation Report</h1>
+<h1>yo</h1>
 <div class="timestamp-info">
-    <p>Executed 5 checks (2025-05-31 00:00:01 )</p>
+    <p>Executed 5 checks (2025-05-31 01:02:02 )</p>
 </div>
 <div class="summary">
     <div class="progress-bar">
         <div class="execution-error-bar" style="width: 0.0%;"></div>
-        <div class="error-bar" style="width: 60.0%;"></div>
-        <div class="warning-bar" style="width: 0.0%;"></div>
+        <div class="error-bar" style="width: 40.0%;"></div>
+        <div class="warning-bar" style="width: 20.0%;"></div>
         <div class="pass-bar" style="width: 40.0%;"></div>
     </div>
     <div class="summary-metrics">
@@ -306,11 +306,11 @@
         </div>
         <div class="summary-item" data-status="error" onclick="toggleFilter('error')">
             <strong>Failed (Critical)</strong>
-            <span class="error">3</span>
+            <span class="error">2</span>
         </div>
         <div class="summary-item" data-status="warning" onclick="toggleFilter('warning')">
             <strong>Failed (Warning)</strong>
-            <span class="warning">0</span>
+            <span class="warning">1</span>
         </div>
         <div class="summary-item" data-status="pass" onclick="toggleFilter('pass')">
             <strong>Passed</strong>
@@ -335,12 +335,13 @@
                 <div class="check-cell">
                     <span>NotNull on df(id)</span>
 
-                    
-                
 
                     
                     <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
                     
+
+                    
+
                 </div>
             </td>
             <td class="errors"></td>
@@ -372,55 +373,17 @@
             <td class="time">0.01s</td>
             <td>
                 <div class="check-cell">
-                    <span>NotNull on df(name)</span>
+                    <span>BetweenCheck on df(id) between -5 AND 1</span>
 
-                    
-                
 
                     
                     <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
                     
-                </div>
-            </td>
-            <td class="errors"></td>
-        </tr>
-        <tr class="detail-row">
-            <td colspan="4">
-                <div class="sql-query-content" style="display: none;">None</div>
-                <div class="failures-content" style="display: none;">
-                    <table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th>id</th>
-      <th>name</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>4.0</td>
-      <td>None</td>
-    </tr>
-  </tbody>
-</table>
-                </div>
-            </td>
-        </tr>
-        
-        <tr class="main-row">
-            <td class="status error">FAILED (critical)</td>
-            <td class="time">0.01s</td>
-            <td>
-                <div class="check-cell">
-                    <span>BetweenCheck on df(id) between -5 AND 1</span>
 
                     
                     <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Details</button>
                     
-                
 
-                    
-                    <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
-                    
                 </div>
             </td>
             <td class="errors"></td>
@@ -450,16 +413,57 @@ WHERE id BETWEEN -5 AND 1</div>
         </tr>
         
         <tr class="main-row">
+            <td class="status warning">FAILED (warning)</td>
+            <td class="time">0.01s</td>
+            <td>
+                <div class="check-cell">
+                    <span>NotNull on df(name)</span>
+
+
+                    
+                    <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
+                    
+
+                    
+
+                </div>
+            </td>
+            <td class="errors"></td>
+        </tr>
+        <tr class="detail-row">
+            <td colspan="4">
+                <div class="sql-query-content" style="display: none;">None</div>
+                <div class="failures-content" style="display: none;">
+                    <table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>id</th>
+      <th>name</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>4.0</td>
+      <td>None</td>
+    </tr>
+  </tbody>
+</table>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row">
             <td class="status pass">PASSED</td>
             <td class="time">0.01s</td>
             <td>
                 <div class="check-cell">
                     <span>NotNull on df(id, name)</span>
 
-                    
-                
 
                     
+
+                    
+
                 </div>
             </td>
             <td class="errors"></td>
@@ -478,14 +482,15 @@ WHERE id BETWEEN -5 AND 1</div>
             <td class="time">0.01s</td>
             <td>
                 <div class="check-cell">
-                    <span>Uniqueness on df</span>
+                    <span>Uniqueness on df(id)</span>
+
+
+                    
 
                     
                     <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Details</button>
                     
-                
 
-                    
                 </div>
             </td>
             <td class="errors"></td>

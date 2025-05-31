@@ -27,16 +27,16 @@ class BaseCheck:
     def computed_name(self) -> str:
         return self.name or self.__class__.__name__
 
+
 @dataclass(kw_only=True)
 class SQLBasedCheck(BaseCheck):
-
     @property
     def compiled_query(self) -> str:
-        pass
+        return ""
 
     @property
     def formatted_query(self) -> str:
-        return sqlparse.format(self.compiled_query, reindent=True, keyword_case='upper')
+        return str(sqlparse.format(self.compiled_query, reindent=True, keyword_case="upper"))
 
 
 @dataclass(kw_only=True)
@@ -46,7 +46,8 @@ class SQLCheck(SQLBasedCheck):
     @property
     def compiled_query(self) -> str:
         return self.query
-    
+
+
 @dataclass(kw_only=True)
 class TemplatedCheck(BaseCheck):
     table: Optional[str] = None
@@ -60,7 +61,8 @@ class TemplatedCheck(BaseCheck):
         else:
             return self.__class__.__name__
 
-# CAUTION: Das ist nur zur Demo wie Nutzer Checks erweitern können
+
+# CAUTION: Das nur zur Demo wie Nutzer Checks erweitern können
 # für interne Implementierung werden je Backend je Check separate Funtionen geschrieben
 @dataclass(kw_only=True)
 class BetweenCheck(SQLBasedCheck, TemplatedCheck):
@@ -71,16 +73,17 @@ class BetweenCheck(SQLBasedCheck, TemplatedCheck):
 
     @property
     def compiled_query(self) -> str:
-        query = f"""SELECT * 
+        query = f"""SELECT *
         FROM {self.table}
         WHERE {self.column} BETWEEN {self.lower_bound} AND {self.upper_bound}"""
         return query
-    
+
     @property
     def computed_name(self) -> str:
         return f"{self.__class__.__name__} on {self.table}({self.column}) between {self.lower_bound} AND {self.upper_bound}"
 
-# CAUTION: Das ist nur zur Demo wie Nutzer Checks erweitern können
+
+# CAUTION: Das nur zur Demo wie Nutzer Checks erweitern können
 # für interne Implementierung werden je Backend je Check separate Funtionen geschrieben
 @dataclass(kw_only=True)
 class Uniqueness(SQLBasedCheck, TemplatedCheck):
@@ -89,9 +92,9 @@ class Uniqueness(SQLBasedCheck, TemplatedCheck):
     @property
     def compiled_query(self) -> str:
         cols = [self.columns] if isinstance(self.columns, str) else self.columns
-        cols_sql = ', '.join(cols)
-        null_checks = ' OR '.join([f"{col} IS NULL" for col in cols])
-        group_by = ', '.join(cols)
+        cols_sql = ", ".join(cols)
+        null_checks = " OR ".join([f"{col} IS NULL" for col in cols])
+        group_by = ", ".join(cols)
 
         query = f"""
         SELECT {cols_sql}, COUNT(*) as duplicate_count
@@ -111,9 +114,8 @@ class Uniqueness(SQLBasedCheck, TemplatedCheck):
     @property
     def computed_name(self) -> str:
         cols = [self.columns] if isinstance(self.columns, str) else self.columns
-        col_str = ', '.join(cols)
+        col_str = ", ".join(cols)
         return f"{self.__class__.__name__} on {self.table}({col_str})"
-
 
 
 @dataclass(kw_only=True)

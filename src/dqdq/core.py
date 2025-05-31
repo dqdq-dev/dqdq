@@ -1,6 +1,7 @@
 import os
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Optional
 
 import polars as pl
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -21,9 +22,9 @@ class ValidationRunResult:
     def passed(self) -> bool:
         return all(result.status == CheckResultStatus.PASSED for result in self.results)
 
-    def to_html_report(self, max_rows: int = 10) -> str:
+    def to_html_report(self, max_rows: int = 10, title: Optional[str] = "Validation Report") -> str:
         """Render the validation result as an HTML report."""
-        return generate_html_report(self, max_rows)
+        return generate_html_report(self, max_rows, title)
 
 
 def validate_checks(checks: list[BaseCheck], backend: Backend) -> ValidationRunResult:
@@ -124,11 +125,14 @@ def _validate_specification_multi_df(checks: list[BaseCheck], backend: DataFrame
                     )
 
 
-def generate_html_report(validation_result: ValidationRunResult, max_rows: int = 10) -> str:
+def generate_html_report(
+    validation_result: ValidationRunResult, max_rows: int = 10, title: Optional[str] = "Validation Report"
+) -> str:
     """Generate an HTML report from a ValidationRunResult."""
     env = _get_jinja_env()
     sorted_results = _sort_results(validation_result.results)
     context = {
+        "title": title,
         "validation_results": validation_result,
         "sorted_results": sorted_results,
         "critical_failures": [

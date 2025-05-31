@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from dqdq.backends import AthenaBackend, DataFrameBackend, PandasBackend
-from dqdq.checks import BaseCheck, CheckResult, NotNull, SQLCheck, check_sql, SeverityLevel, BetweenCheck, Uniqueness
+from dqdq.checks import BaseCheck, BetweenCheck, CheckResult, NotNull, SeverityLevel, SQLCheck, Uniqueness, check_sql
 from dqdq.core import validate_checks
 
 
@@ -162,14 +162,16 @@ def test_pandas_mychecks_single(sample_dfs_pandas):
     df_users = sample_dfs_pandas.get("users")
     print(df_users.head())
     pandas_backend_single = PandasBackend(df=df_users)
-    mychecks = [NotNull(columns=["id"]),
-                NotNull(columns=["name"], table="df"),
-                NotNull(columns=["id", "name"]),
-                BetweenCheck(column="id", lower_bound=-5, upper_bound=1),
-                Uniqueness(columns=["id"])]
+    mychecks = [
+        NotNull(columns=["id"]),
+        NotNull(columns=["name"], table="df", severity=SeverityLevel.WARNING),
+        NotNull(columns=["id", "name"]),
+        BetweenCheck(column="id", lower_bound=-5, upper_bound=1),
+        Uniqueness(columns=["id"]),
+    ]
     results = validate_checks(mychecks, pandas_backend_single)
     print(results)
-    report = results.to_html_report(max_rows=100)
+    report = results.to_html_report(max_rows=100, title="yo")
     with open("pandas_single.html", "w") as f:
         f.write(report)
 
@@ -182,7 +184,7 @@ def test_generate_html_report_generatesOutput(pandas_backend):
         NotNull(columns=["id"], table="users"),
         NotNull(columns=["amount"], table="orders"),
         BetweenCheck(column="id", lower_bound=-5, upper_bound=1, table="users"),
-        Uniqueness(columns=["id"], table="users")
+        Uniqueness(columns=["id"], table="users"),
     ]
     results = validate_checks(checks=mychecks, backend=pandas_backend)
     report = results.to_html_report(max_rows=100)
