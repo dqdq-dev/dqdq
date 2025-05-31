@@ -3,7 +3,8 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from dqdq.backends import AthenaBackend, DataFrameBackend, PandasBackend
+from dqdq.backends import AthenaBackend, DataFrameBackend
+from dqdq.backend.PandasBackend import PandasBackend
 from dqdq.checks import BaseCheck, BetweenCheck, CheckResult, NotNull, SeverityLevel, SQLCheck, Uniqueness, check_sql
 from dqdq.core import validate_checks
 
