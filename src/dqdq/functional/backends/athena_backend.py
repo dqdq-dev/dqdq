@@ -1,78 +1,96 @@
-from typing import Any, Optional
-import uuid
-from dqdq.functional.backends.base import Backend
-from dqdq.functional.checks import SQLCheck, NotNull
-
-import polars as pl
+from typing import Any, Optional, Sequence
+from datetime import datetime
 import boto3
 import awswrangler as wr
+import polars as pl
+import uuid
+import traceback
+
+from ..results import CheckResult, SpecificCheckResult
+from ..checks import SQLCheck, NotNull
+from ..check_result import CheckResultStatus
+from .base import Backend
+
 
 class AthenaBackend(Backend):
-    def __init__(self, session: Any, database: str, workgroup: str = "primary"):
+    def __init__(self, session: boto3.Session, database: str, workgroup: str = "primary"):
         if not session:
-            raise ValueError("AthenaBackend requires a boto3 session. Supply `session=...`")
+            raise ValueError("AthenaBackend requires a boto3 session.")
         if not database:
-            raise ValueError("AthenaBackend requires a database name. Supply `database=...`")
-
+            raise ValueError("AthenaBackend requires a database name.")
         self.session = session
         self.database = database
         self.workgroup = workgroup
+        self.storing = True
 
-    def validate(self, checks: list[Any], dfs: dict[str, Any] | None = None) -> list[Any]:
-        results = []
-        for check in checks:
-            if isinstance(check, SQLCheck):
-                print("athena check.query:")
-                print(check.query)
-                results.append(self._run_sql(check))
-            elif isinstance(check, NotNull):
-                query = f"SELECT COUNT(*) FROM {check.table} WHERE {check.column} IS NULL"
-                results.append(self._run_sql(SQLCheck(query=query, name=f"NotNull: {check.table}.{check.column}")))
-        return results
+    def validate(self, checks: list[Any], dfs: dict[str, Any] | None = None) -> list[CheckResult]:
+        return [self._run_check(check) for check in checks]
 
-    def _run_sql(self, check: SQLCheck):
-        print("still got this in SQLCheck:")
-        print(check.query)
-        try:
-            df = run_athena_query(sql = check.query,
-                                database=self.database,
-                                boto3_session=self.session)
-            message = None
-        except Exception as e:
-            df = None
-            message = str(e)
+    def _run_check(self, check: Any) -> CheckResult:
+        start = datetime.now()
 
-        print(df)
-        return {"check": check.name, "passed": True, "df": df, "details": message}  # Assume pass
+        if isinstance(check, SQLCheck):
+            result = _run_athena_sql_check(check, self.database, self.session)
+        elif isinstance(check, NotNull):
+            query = f"SELECT * FROM {check.table} WHERE {check.column} IS NULL"
+            sql_check = SQLCheck(query=query, name=f"NotNull: {check.table}.{check.column}")
+            result = _run_athena_sql_check(sql_check, self.database, self.session)
+        else:
+            raise NotImplementedError(f"Unsupported check type: {type(check)}")
 
+        end = datetime.now()
+        return CheckResult(
+            check=check,
+            ts_execution_start=start,
+            ts_execution_end=end,
+            df_result=result.df_result,
+            error_message=result.error_message,
+            details=result.details
+        )
 
-def run_athena_query(
-    sql: str,
-    database: str,
-    boto3_session: Optional[boto3.Session] = None,
-    **kwargs
-) -> pl.DataFrame:
+def _run_athena_sql_check(check: SQLCheck, database: str, session: boto3.Session) -> SpecificCheckResult:
+    try:
+        df = wr.athena.read_sql_query(
+            sql=check.query,
+            database=database,
+            boto3_session=session,
+            ctas_approach=True,
+        )
+        df_result = pl.from_pandas(df)
+        error_message = None
+    except Exception as e:
+        df_result = pl.DataFrame()
+        error_message = str(e)
 
-    df = wr.athena.read_sql_query(
-        sql=sql,
-        database=database,
-        boto3_session=boto3_session,
-        ctas_approach=True,
-        **kwargs
+    return SpecificCheckResult(
+        df_result=df_result,
+        error_message=error_message,
+        details=check.query
     )
-    return pl.from_pandas(df)
 
-def generate_s3_path(s3_prefix: str, check_name: str) -> str:
+# Optional helper if needed elsewhere
+def store_failed_results_to_s3(
+    results: list[CheckResult],
+    s3_prefix: str,
+    session: boto3.Session,
+) -> None:
+    for result in results:
+        if result.status != CheckResultStatus.FAILED:
+            continue
+        if result.df_result is None or len(result.df_result) == 0:
+            continue
+
+        cleaned_check_name = _clean_check_name(result.check.name)
+        path = _generate_s3_path(s3_prefix, cleaned_check_name)
+        wr.s3.to_parquet(
+            df=result.df_result.to_pandas(),
+            path=path,
+            boto3_session=session,
+        )
+
+def _clean_check_name(check_name: str) -> str:
+    return check_name.replace(" ", "_").replace(":", "").replace(".", "_")
+
+def _generate_s3_path(s3_prefix: str, check_name: str) -> str:
     file_id = uuid.uuid4().hex
     return f"{s3_prefix.rstrip('/')}/{check_name}_{file_id}.parquet"
-
-
-def store_dataframe_to_s3(
-    df: pl.DataFrame, s3_path: str, boto3_session: Optional[boto3.Session] = None
-) -> None:
-    wr.s3.to_parquet(
-        df.to_pandas(),
-        path=s3_path,
-        boto3_session=boto3_session
-    )
-

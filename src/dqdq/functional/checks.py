@@ -17,7 +17,7 @@ class BaseCheck:
 
 
 class TemplatedCheck(BaseCheck):
-    def __init__(self, table: str = "default_df", name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL):
+    def __init__(self, table: str = "df_default", name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL):
         super().__init__(name, severity)
         self.table = table
 
@@ -41,7 +41,7 @@ class SQLCheck(BaseCheck):
 
 
 class NotNull(TemplatedCheck):
-    def __init__(self, column: str, table: str = "default_df", name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL):
+    def __init__(self, column: str, table: str = "df_default", name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL):
         super().__init__(table, name, severity)
         self.column = column
 
@@ -51,7 +51,7 @@ class NotNull(TemplatedCheck):
 
 
 class NotNullAnd(TemplatedCheck):
-    def __init__(self, columns: list[str], table: str = "default_df", name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL):
+    def __init__(self, columns: list[str], table: str = "df_default", name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL):
         super().__init__(table, name, severity)
         self.columns = columns
 
@@ -61,7 +61,7 @@ class NotNullAnd(TemplatedCheck):
 
 
 class NotNullOr(TemplatedCheck):
-    def __init__(self, columns: list[str], table: str = "default_df", name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL):
+    def __init__(self, columns: list[str], table: str = "df_default", name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL):
         super().__init__(table, name, severity)
         self.columns = columns
 

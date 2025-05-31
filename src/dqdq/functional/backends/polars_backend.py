@@ -1,12 +1,11 @@
 import duckdb
 import polars as pl
 from typing import Any
-from dqdq.functional.backends.base import DataFrameBackend
-from dqdq.functional.checks import SQLCheck, NotNull
-from dqdq.functional.results import CheckResult, SpecificCheckResult
+from .base import DataFrameBackend
+from ..checks import SQLCheck, NotNull
+from ..results import CheckResult, SpecificCheckResult
 import traceback
 from datetime import datetime
-import sqlparse
 
 class PolarsBackend(DataFrameBackend):
     def validate(self, checks: list[Any], dfs: dict[str, Any] | None = None) -> list[Any]:
@@ -17,7 +16,7 @@ class PolarsBackend(DataFrameBackend):
 
     def _run_check(self, check: Any, dfs: dict[str, Any]) -> CheckResult:
         start = datetime.now()
-        table = getattr(check, "table", "default_df")
+        table = getattr(check, "table", "df_default")
 
         if isinstance(check, SQLCheck):
             result = _run_sql_check(check, dfs)

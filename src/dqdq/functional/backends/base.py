@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import Any
 
-from dqdq.functional.checks import BaseCheck
+from ..checks import BaseCheck
 
 class Backend(ABC):
     @abstractmethod

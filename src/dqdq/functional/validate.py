@@ -1,7 +1,7 @@
 from typing import Any, Optional
-from dqdq.functional.backends.base import Backend, DataFrameBackend, get_backend_by_name
-from dqdq.functional.checks import BaseCheck, TemplatedCheck
-from dqdq.functional.results import ValidationResult
+from .backends.base import Backend, DataFrameBackend, get_backend_by_name
+from .checks import BaseCheck, TemplatedCheck
+from .results import ValidationResult
 
 def validate(
     checks: list[BaseCheck],
@@ -16,7 +16,7 @@ def validate(
         backend_instance = backend
 
     if dfs is not None and not isinstance(dfs, dict):
-        dfs = {"default_df": dfs}  # Normalize to dict
+        dfs = {"df_default": dfs}  # Normalize to dict
 
     if isinstance(backend_instance, DataFrameBackend):
         _validate_specification(checks, dfs)

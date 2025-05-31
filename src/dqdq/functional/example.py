@@ -5,10 +5,11 @@
 import pandas as pd
 from dqdq.functional.validate import validate
 from dqdq.functional.checks import SQLCheck, NotNull
+from dqdq.functional.reporting import generate_html_report
 
 users_df = pd.DataFrame({"id": [1, 2, None]})
 checks = [
-    SQLCheck("SELECT * FROM default_df WHERE id IS NULL", name="Null ID Check"),
+    SQLCheck("SELECT * FROM df_default WHERE id IS NULL", name="Null ID Check"),
     NotNull(column="id")
 ]
 results = validate(checks=checks, backend="pandas", dfs=users_df)
@@ -35,14 +36,20 @@ print("polars result:")
 print(results)
 
 
-
+# --------------------------
+# Example usage (1 DataFrame POLARS)
+# --------------------------
 checks = [
-    SQLCheck("SELECT * FROM users WHERE id IS NULL", name="Null ID Check"),
-    NotNull(column="amount")
+    SQLCheck("SELECT * FROmM df_default WHERE id IS NULL", name="Null ID Check"),
+    NotNull(column="id")
 ]
 results = validate(checks=checks, backend="polars", dfs=pl.DataFrame({"id": [1, 2, None]}))
 print("polars result:")
 print(results)
+
+report = generate_html_report(results, max_rows=100)
+with open("polars_single.html", "w") as f:
+    f.write(report)
 
 
 # 
@@ -58,8 +65,8 @@ df = spark.createDataFrame([
 ], ["id", "name"])
 
 checks = [
-    SQLCheck("SELECT * FROM default_df WHERE id IS NULL", name="Null ID Check"),
-    NotNull(table="default_df", column="name")
+    SQLCheck("SELECT * FROM df_default WHERE id IS NULL", name="Null ID Check"),
+    NotNull(table="df_default", column="name")
 ]
 
 results = validate(checks=checks, backend="pyspark", dfs=df, backend_options={
@@ -71,22 +78,37 @@ print(results.results)
 # --------------------------
 # Example usage (Athena)
 # --------------------------
-import sys
-sys.exit()
+#import sys
+#sys.exit()
 
 import boto3
 from dqdq.functional.validate import validate
 from dqdq.functional.checks import SQLCheck, NotNull
+from dqdq.functional.backends.athena_backend import store_failed_results_to_s3
+
+boto3_session = boto3.Session(profile_name="iamadmin-prod-north", region_name="eu-north-1")
 
 results = validate(
     checks=[
-        SQLCheck("SELECT * FROM my_table", name="Null ID Check"),
+        SQLCheck("SELECT * FROM my_table", name="Just get all rows"),
+        SQLCheck("sfdfsghdghh dsfgdfh", name="garbage check"),
+        SQLCheck("select * from my_table where user_id > 100", name="vety high user_id"),
         NotNull(table="my_table", column="user_id")
     ],
     backend="athena",
     backend_options={
-        "session": boto3.Session(profile_name="iamadmin-prod-north", region_name="eu-north-1"),
+        "session": boto3_session,
         "database": "my_database",
     }
 )
 print(results.results)
+
+report = generate_html_report(results, max_rows=100)
+with open("athena.html", "w") as f:
+    f.write(report)
+
+store_failed_results_to_s3(
+    results=results,
+    s3_prefix="",
+    session=boto3_session
+)

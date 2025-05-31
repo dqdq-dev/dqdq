@@ -1,8 +1,8 @@
 import duckdb
 from typing import Any
 import pandas as pd
-from dqdq.functional.backends.base import Backend, DataFrameBackend
-from dqdq.functional.checks import SQLCheck, NotNull
+from .base import Backend, DataFrameBackend
+from ..checks import SQLCheck, NotNull
 
 class PandasBackend(Backend):
 
@@ -11,7 +11,7 @@ class PandasBackend(Backend):
             raise ValueError("PandasBackend requires 'dfs' with pandas DataFrames")
         results = []
         for check in checks:
-            table = getattr(check, "table", "default_df")
+            table = getattr(check, "table", "df_default")
             if isinstance(check, SQLCheck):
                 print("running sql check")
                 results.append(self._run_sql(check, dfs))
