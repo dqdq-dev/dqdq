@@ -1,5 +1,5 @@
 import sqlparse
-from typing import Optional
+from typing import Optional, Union
 from enum import Enum
 
 class SeverityLevel(str, Enum):
@@ -10,7 +10,9 @@ class SeverityLevel(str, Enum):
         return self.value
 
 class BaseCheck:
-    def __init__(self, name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL):
+    def __init__(self, name: Optional[str] = None, severity: Union[SeverityLevel, str] = SeverityLevel.CRITICAL):
+        if isinstance(severity, str):
+            severity = SeverityLevel[severity.upper()]
         self.name = name
         self.severity = severity
 

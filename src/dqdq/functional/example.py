@@ -33,7 +33,8 @@ dfs = {
 }
 checks = [
     SQLCheck("SELECT * FROM users WHERE id IS NULL", name="Null ID Check"),
-    SQLCheck("SELECTdgdfg * FROM users WHERE id IS NULL", name="some syntax error check"),
+    SQLCheck("SELECT * FROM users WHERE id IS NULL", name="Null ID Check2", severity="warning"),
+    SQLCheck("SELECTdgdfg * FROM users WHERE id IS NULL", name="some syntax error check", severity="warning"),
     NotNull(table="orders", column="amount"),
     NotNull(table="orders", column="amount"),
     NotNull(table="orders", column="amount"),
@@ -41,6 +42,12 @@ checks = [
     NotNull(table="orders", column="amount333")
 ]
 results = validate(checks=checks, backend="polars", dfs=dfs)
+
+report = generate_html_report(results, max_rows=100)
+with open("polars_multi.html", "w") as f:
+    f.write(report)
+
+
 print("polars result:")
 
 print("--------------------------------")
@@ -56,6 +63,29 @@ print(results.report("statuses"))
 print("--------------------------------")
 print(results.report("compact"))
 
+print(results.report())
+
+results.print_custom_report()
+results.print_custom_report(
+    title="Custom Validation Report",
+    show_details=True,
+    show_execution_times=True
+)
+
+
+checks = [
+    NotNull(table="orders", column="amount"),
+    NotNull(table="orders", column="amount"),
+    SQLCheck("SELECT * FROM users WHERE id IS NULL", name="Null ID Check2", severity="warning"),
+    SQLCheck("SELECTdgdfg * FROM users WHERE id IS NULL", name="some syntax error check", severity="warning"),
+    NotNull(table="orders", column="amount"),
+    NotNull(table="orders", column="amount"),
+]
+results = validate(checks=checks, backend="polars", dfs=dfs)
+
+results.print_custom_report()
+print(results) 
+print(results.report(tz="CET"))
 import sys
 sys.exit()
 # print("DETAILS MULTI:")

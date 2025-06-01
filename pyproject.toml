@@ -21,6 +21,7 @@ dependencies = [
     "jinja2>=3.1.5",
     "markupsafe>=3.0.2",
     "polars[pyarrow]>=1.24.0",
+    "rich>=14.0.0",
     "sqlparse>=0.5.3",
 ]
 

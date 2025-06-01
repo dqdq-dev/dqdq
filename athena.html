@@ -290,7 +290,7 @@
 <body>
 <h1>Validation Report</h1>
 <div class="timestamp-info">
-    <p>Executed 4 checks (2025-06-01 12:33:22 UTC)</p>
+    <p>Executed 4 checks (2025-06-01 16:32:21 UTC)</p>
 </div>
 <div class="summary">
     <div class="progress-bar">
@@ -330,7 +330,7 @@
         
         <tr class="main-row">
             <td class="status execution-error">EXECUTION_ERROR</td>
-            <td class="time">1.64s</td>
+            <td class="time">1.86s</td>
             <td>
                 <div class="check-cell">
                     <span>garbage check</span>
@@ -420,7 +420,7 @@ botocore.errorfactory.InvalidRequestException: An error occurred (InvalidRequest
         
         <tr class="main-row">
             <td class="status execution-error">EXECUTION_ERROR</td>
-            <td class="time">3.35s</td>
+            <td class="time">3.21s</td>
             <td>
                 <div class="check-cell">
                     <span>vety high user_id</span>
@@ -496,7 +496,7 @@ botocore.errorfactory.InvalidRequestException: An error occurred (InvalidRequest
     return function(**args)
   File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/athena/_executions.py&#34;, line 230, in wait_query
     raise exceptions.QueryFailed(response[&#34;Status&#34;].get(&#34;StateChangeReason&#34;))
-awswrangler.exceptions.QueryFailed: TYPE_MISMATCH: line 8:16: Cannot apply operator: varchar(1) &lt; integer. You may need to manually clean the data at location &#39;s3://aws-athena-query-results-590183676427-eu-north-1/tables/b3c51e15-3a76-48f6-aba9-95a3a09b693c&#39; before retrying. Athena will not delete data in your account.
+awswrangler.exceptions.QueryFailed: TYPE_MISMATCH: line 8:16: Cannot apply operator: varchar(1) &lt; integer. You may need to manually clean the data at location &#39;s3://aws-athena-query-results-590183676427-eu-north-1/tables/6ece7547-6de7-4a0d-a0af-467e567117be&#39; before retrying. Athena will not delete data in your account.
 </td>
         </tr>
         <tr class="detail-row">
@@ -510,7 +510,7 @@ awswrangler.exceptions.QueryFailed: TYPE_MISMATCH: line 8:16: Cannot apply opera
         
         <tr class="main-row">
             <td class="status error">FAILED (critical)</td>
-            <td class="time">5.07s</td>
+            <td class="time">4.86s</td>
             <td>
                 <div class="check-cell">
                     <span>Just get all rows</span>
@@ -545,20 +545,20 @@ awswrangler.exceptions.QueryFailed: TYPE_MISMATCH: line 8:16: Cannot apply opera
       <td>user1@example.com</td>
     </tr>
     <tr>
-      <td>3</td>
-      <td>user3@example.com</td>
-    </tr>
-    <tr>
-      <td>4</td>
-      <td>user4@example.com</td>
-    </tr>
-    <tr>
       <td>2</td>
       <td>user2@example.com</td>
     </tr>
     <tr>
       <td>2</td>
       <td>user22@example.com</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>user3@example.com</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>user4@example.com</td>
     </tr>
   </tbody>
 </table>
@@ -568,7 +568,7 @@ awswrangler.exceptions.QueryFailed: TYPE_MISMATCH: line 8:16: Cannot apply opera
         
         <tr class="main-row">
             <td class="status pass">PASSED</td>
-            <td class="time">4.04s</td>
+            <td class="time">4.06s</td>
             <td>
                 <div class="check-cell">
                     <span>NotNull on my_table(user_id)</span>
