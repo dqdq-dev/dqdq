@@ -38,7 +38,7 @@ class PolarsBackend(DataFrameBackend):
 def _run_sql(check: SQLCheck, dfs: dict[str, Any]) -> SpecificCheckResult:
     query_to_run = check.formatted_query
     conn = duckdb.connect()
-    df_result = pl.DataFrame()
+    df_result = None
     error_message = None
     try:
         for df_name, df in dfs.items():
@@ -46,7 +46,7 @@ def _run_sql(check: SQLCheck, dfs: dict[str, Any]) -> SpecificCheckResult:
         df_result = conn.execute(query_to_run).pl()
         error_message = None
     except Exception as e:
-        df_result = pl.DataFrame()
+        df_result = None
         error_message = str(e)
     finally:
         conn.close()
@@ -62,7 +62,7 @@ def _run_sql_check(check: SQLCheck, dfs: dict[str, Any]) -> SpecificCheckResult:
     return _run_sql(check, dfs)
 
 def _run_not_null(check: NotNull, df: pl.DataFrame, table: str, column: str) -> SpecificCheckResult:
-    df_result = pl.DataFrame()
+    df_result = None
     error_message = None
     details = None
     try:

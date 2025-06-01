@@ -40,13 +40,17 @@ class CheckResult:
         return (self.ts_execution_end - self.ts_execution_start).total_seconds()
 
     def __str__(self) -> str:
-        details = (
-            f"Found {len(self.df_result)} rows"
-            if self.df_result is not None and len(self.df_result) > 0
-            else "No rows found"
-        )
-        return f"{self.check.computed_name}: {self.status.value} - {details}: {self.df_result}"
+        if self.status == CheckResultStatus.FAILED:
+            rows_info = f"Found {len(self.df_result)} rows (showing first 10)\n{self.df_result.head(10)}\n"
+        elif self.status == CheckResultStatus.EXECUTION_ERROR:
+            rows_info = f"{self.error_message}\n" or "(No error message)\n"
+        else:
+            rows_info = ""
 
+        report_check_result = f"{self.status.value}: {self.check.computed_name}\n"
+        report_check_result += rows_info
+        return report_check_result
+    
     @property
     def failed_rows(self) -> pl.DataFrame | None:
         return self.df_result  # or whatever the real attr is

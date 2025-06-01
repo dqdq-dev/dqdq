@@ -290,7 +290,7 @@
 <body>
 <h1>Validation Report</h1>
 <div class="timestamp-info">
-    <p>Executed 4 checks (2025-05-31 23:02:31 UTC)</p>
+    <p>Executed 4 checks (2025-06-01 12:33:22 UTC)</p>
 </div>
 <div class="summary">
     <div class="progress-bar">
@@ -330,7 +330,7 @@
         
         <tr class="main-row">
             <td class="status execution-error">EXECUTION_ERROR</td>
-            <td class="time">1.77s</td>
+            <td class="time">1.64s</td>
             <td>
                 <div class="check-cell">
                     <span>garbage check</span>
@@ -344,7 +344,70 @@
 
                 </div>
             </td>
-            <td class="errors">An error occurred (InvalidRequestException) when calling the StartQueryExecution operation: line 5:4: mismatched input &#39;sfdfsghdghh&#39;. Expecting: &#39;(&#39;, &lt;query&gt;</td>
+            <td class="errors">Traceback (most recent call last):
+  File &#34;/workspace/src/dqdq/functional/backends/athena_backend.py&#34;, line 56, in _run_sql_check
+    df = wr.athena.read_sql_query(
+        sql=query,
+    ...&lt;2 lines&gt;...
+        ctas_approach=True,
+    )
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/_config.py&#34;, line 712, in wrapper
+    return function(**args)
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/_utils.py&#34;, line 178, in inner
+    return func(*args, **kwargs)
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/athena/_read.py&#34;, line 1083, in read_sql_query
+    return _resolve_query_without_cache(
+        sql=sql,
+    ...&lt;23 lines&gt;...
+        client_request_token=client_request_token,
+    )
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/athena/_read.py&#34;, line 508, in _resolve_query_without_cache
+    return _resolve_query_without_cache_ctas(
+        sql=sql,
+    ...&lt;19 lines&gt;...
+        dtype_backend=dtype_backend,
+    )
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/athena/_read.py&#34;, line 325, in _resolve_query_without_cache_ctas
+    ctas_query_info: dict[str, str | _QueryMetadata] = create_ctas_table(
+                                                       ~~~~~~~~~~~~~~~~~^
+        sql=sql,
+        ^^^^^^^^
+    ...&lt;14 lines&gt;...
+        paramstyle=&#34;qmark&#34;,
+        ^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/_config.py&#34;, line 712, in wrapper
+    return function(**args)
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/athena/_utils.py&#34;, line 842, in create_ctas_table
+    raise ex
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/athena/_utils.py&#34;, line 820, in create_ctas_table
+    query_execution_id: str = _start_query_execution(
+                              ~~~~~~~~~~~~~~~~~~~~~~^
+        sql=ctas_sql,
+        ^^^^^^^^^^^^^
+    ...&lt;8 lines&gt;...
+        execution_params=execution_params,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/athena/_utils.py&#34;, line 128, in _start_query_execution
+    response = _utils.try_it(
+        f=client_athena.start_query_execution,
+    ...&lt;3 lines&gt;...
+        **args,
+    )
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/_utils.py&#34;, line 789, in try_it
+    return f(*args, **kwargs)
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/botocore/client.py&#34;, line 595, in _api_call
+    return self._make_api_call(operation_name, kwargs)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/botocore/context.py&#34;, line 123, in wrapper
+    return func(*args, **kwargs)
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/botocore/client.py&#34;, line 1058, in _make_api_call
+    raise error_class(parsed_response, operation_name)
+botocore.errorfactory.InvalidRequestException: An error occurred (InvalidRequestException) when calling the StartQueryExecution operation: line 5:4: mismatched input &#39;sfdfsghdghh&#39;. Expecting: &#39;(&#39;, &lt;query&gt;
+</td>
         </tr>
         <tr class="detail-row">
             <td colspan="4">
@@ -357,7 +420,7 @@
         
         <tr class="main-row">
             <td class="status execution-error">EXECUTION_ERROR</td>
-            <td class="time">3.53s</td>
+            <td class="time">3.35s</td>
             <td>
                 <div class="check-cell">
                     <span>vety high user_id</span>
@@ -371,7 +434,70 @@
 
                 </div>
             </td>
-            <td class="errors">TYPE_MISMATCH: line 8:16: Cannot apply operator: varchar(1) &lt; integer. You may need to manually clean the data at location &#39;s3://aws-athena-query-results-590183676427-eu-north-1/tables/6e94da0a-6436-401c-b90a-ddd42c5eba0a&#39; before retrying. Athena will not delete data in your account.</td>
+            <td class="errors">Traceback (most recent call last):
+  File &#34;/workspace/src/dqdq/functional/backends/athena_backend.py&#34;, line 56, in _run_sql_check
+    df = wr.athena.read_sql_query(
+        sql=query,
+    ...&lt;2 lines&gt;...
+        ctas_approach=True,
+    )
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/_config.py&#34;, line 712, in wrapper
+    return function(**args)
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/_utils.py&#34;, line 178, in inner
+    return func(*args, **kwargs)
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/athena/_read.py&#34;, line 1083, in read_sql_query
+    return _resolve_query_without_cache(
+        sql=sql,
+    ...&lt;23 lines&gt;...
+        client_request_token=client_request_token,
+    )
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/athena/_read.py&#34;, line 508, in _resolve_query_without_cache
+    return _resolve_query_without_cache_ctas(
+        sql=sql,
+    ...&lt;19 lines&gt;...
+        dtype_backend=dtype_backend,
+    )
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/athena/_read.py&#34;, line 325, in _resolve_query_without_cache_ctas
+    ctas_query_info: dict[str, str | _QueryMetadata] = create_ctas_table(
+                                                       ~~~~~~~~~~~~~~~~~^
+        sql=sql,
+        ^^^^^^^^
+    ...&lt;14 lines&gt;...
+        paramstyle=&#34;qmark&#34;,
+        ^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/_config.py&#34;, line 712, in wrapper
+    return function(**args)
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/athena/_utils.py&#34;, line 869, in create_ctas_table
+    raise ex
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/athena/_utils.py&#34;, line 847, in create_ctas_table
+    response[&#34;ctas_query_metadata&#34;] = _get_query_metadata(
+                                      ~~~~~~~~~~~~~~~~~~~^
+        query_execution_id=query_execution_id,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...&lt;3 lines&gt;...
+        athena_query_wait_polling_delay=athena_query_wait_polling_delay,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/athena/_utils.py&#34;, line 233, in _get_query_metadata
+    _executions.wait_query(
+    ~~~~~~~~~~~~~~~~~~~~~~^
+        query_execution_id=query_execution_id,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        boto3_session=boto3_session,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        athena_query_wait_polling_delay=athena_query_wait_polling_delay,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ),
+    ^
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/_config.py&#34;, line 712, in wrapper
+    return function(**args)
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/athena/_executions.py&#34;, line 230, in wait_query
+    raise exceptions.QueryFailed(response[&#34;Status&#34;].get(&#34;StateChangeReason&#34;))
+awswrangler.exceptions.QueryFailed: TYPE_MISMATCH: line 8:16: Cannot apply operator: varchar(1) &lt; integer. You may need to manually clean the data at location &#39;s3://aws-athena-query-results-590183676427-eu-north-1/tables/b3c51e15-3a76-48f6-aba9-95a3a09b693c&#39; before retrying. Athena will not delete data in your account.
+</td>
         </tr>
         <tr class="detail-row">
             <td colspan="4">
@@ -384,7 +510,7 @@
         
         <tr class="main-row">
             <td class="status error">FAILED (critical)</td>
-            <td class="time">4.83s</td>
+            <td class="time">5.07s</td>
             <td>
                 <div class="check-cell">
                     <span>Just get all rows</span>
@@ -419,20 +545,20 @@
       <td>user1@example.com</td>
     </tr>
     <tr>
-      <td>2</td>
-      <td>user2@example.com</td>
-    </tr>
-    <tr>
-      <td>2</td>
-      <td>user22@example.com</td>
-    </tr>
-    <tr>
       <td>3</td>
       <td>user3@example.com</td>
     </tr>
     <tr>
       <td>4</td>
       <td>user4@example.com</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>user2@example.com</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>user22@example.com</td>
     </tr>
   </tbody>
 </table>
@@ -442,7 +568,7 @@
         
         <tr class="main-row">
             <td class="status pass">PASSED</td>
-            <td class="time">4.39s</td>
+            <td class="time">4.04s</td>
             <td>
                 <div class="check-cell">
                     <span>NotNull on my_table(user_id)</span>

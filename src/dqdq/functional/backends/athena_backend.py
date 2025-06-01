@@ -1,14 +1,12 @@
-from typing import Any, Optional, Sequence
+from typing import Any
 from datetime import datetime
 import boto3
 import awswrangler as wr
 import polars as pl
-import uuid
 import traceback
 
 from ..results import CheckResult, SpecificCheckResult
 from ..checks import SQLCheck, NotNull
-from ..check_result import CheckResultStatus
 from .base import Backend
 
 
@@ -30,11 +28,10 @@ class AthenaBackend(Backend):
         start = datetime.now()
 
         if isinstance(check, SQLCheck):
-            result = _run_athena_sql_check(check, self.database, self.session)
+            result = _run_sql_check(check.query, self.database, self.session)
         elif isinstance(check, NotNull):
-            query = f"SELECT * FROM {check.table} WHERE {check.column} IS NULL"
-            sql_check = SQLCheck(query=query, name=f"NotNull: {check.table}.{check.column}")
-            result = _run_athena_sql_check(sql_check, self.database, self.session)
+            compiled_query = _compile_not_null_check_query(check=check)
+            result = _run_sql_check(compiled_query, self.database, self.session)
         else:
             raise NotImplementedError(f"Unsupported check type: {type(check)}")
 
@@ -48,49 +45,30 @@ class AthenaBackend(Backend):
             details=result.details
         )
 
-def _run_athena_sql_check(check: SQLCheck, database: str, session: boto3.Session) -> SpecificCheckResult:
+
+def _run_sql_check(query: str, database: str, session: boto3.Session) -> SpecificCheckResult:
+    """Execute a SQL query against Athena and return results."""
+    df_result = pl.DataFrame()
+    error_message = None
+    details = query
+    
     try:
         df = wr.athena.read_sql_query(
-            sql=check.query,
+            sql=query,
             database=database,
             boto3_session=session,
             ctas_approach=True,
         )
         df_result = pl.from_pandas(df)
-        error_message = None
-    except Exception as e:
-        df_result = pl.DataFrame()
-        error_message = str(e)
+    except Exception:
+        error_message = traceback.format_exc()
 
     return SpecificCheckResult(
         df_result=df_result,
         error_message=error_message,
-        details=check.query
+        details=details
     )
 
-# Optional helper if needed elsewhere
-def store_failed_results_to_s3(
-    results: list[CheckResult],
-    s3_prefix: str,
-    session: boto3.Session,
-) -> None:
-    for result in results:
-        if result.status != CheckResultStatus.FAILED:
-            continue
-        if result.df_result is None or len(result.df_result) == 0:
-            continue
+def _compile_not_null_check_query(check: NotNull) -> str:
+    return f"SELECT * FROM {check.table} WHERE {check.column} IS NULL"
 
-        cleaned_check_name = _clean_check_name(result.check.name)
-        path = _generate_s3_path(s3_prefix, cleaned_check_name)
-        wr.s3.to_parquet(
-            df=result.df_result.to_pandas(),
-            path=path,
-            boto3_session=session,
-        )
-
-def _clean_check_name(check_name: str) -> str:
-    return check_name.replace(" ", "_").replace(":", "").replace(".", "_")
-
-def _generate_s3_path(s3_prefix: str, check_name: str) -> str:
-    file_id = uuid.uuid4().hex
-    return f"{s3_prefix.rstrip('/')}/{check_name}_{file_id}.parquet"

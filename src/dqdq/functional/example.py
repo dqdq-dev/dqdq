@@ -2,18 +2,22 @@
 # --------------------------
 # Example usage (single DataFrame)
 # --------------------------
+import boto3
 import pandas as pd
 from dqdq.functional.validate import validate
 from dqdq.functional.checks import SQLCheck, NotNull
+from dqdq.functional.results import CheckResultStatus
 from dqdq.functional.reporting import generate_html_report
+from dqdq.functional.utils.aws import write_failed_check_results_to_s3
 
-users_df = pd.DataFrame({"id": [1, 2, None]})
-checks = [
-    SQLCheck("SELECT * FROM df_default WHERE id IS NULL", name="Null ID Check"),
-    NotNull(column="id")
-]
-results = validate(checks=checks, backend="pandas", dfs=users_df)
-print(results)
+
+# users_df = pd.DataFrame({"id": [1, 2, None]})
+# checks = [
+#     SQLCheck("SELECT * FROM df_default WHERE id IS NULL", name="Null ID Check"),
+#     NotNull(column="id")
+# ]
+# results = validate(checks=checks, backend="pandas", dfs=users_df)
+# print(results)
 
 # --------------------------
 # Example usage (multiple DataFrames)
@@ -29,11 +33,42 @@ dfs = {
 }
 checks = [
     SQLCheck("SELECT * FROM users WHERE id IS NULL", name="Null ID Check"),
-    NotNull(table="orders", column="amount")
+    SQLCheck("SELECTdgdfg * FROM users WHERE id IS NULL", name="some syntax error check"),
+    NotNull(table="orders", column="amount"),
+    NotNull(table="orders", column="amount"),
+    NotNull(table="orders", column="amount"),
+    NotNull(table="orders", column="amount"),
+    NotNull(table="orders", column="amount333")
 ]
 results = validate(checks=checks, backend="polars", dfs=dfs)
 print("polars result:")
-print(results)
+
+print("--------------------------------")
+print(results) 
+print("--------------------------------")
+print(results.report("summary"))
+print("--------------------------------")
+print(results.report("failures"))
+print("--------------------------------")
+print(results.report("full"))
+print("--------------------------------")
+print(results.report("statuses"))
+print("--------------------------------")
+print(results.report("compact"))
+
+import sys
+sys.exit()
+# print("DETAILS MULTI:")
+# for result in results.results:
+#     print(result)
+#     print(result.check)
+#     print(result.df_result)
+#     print(result.error_message)
+#     print(result.details)
+#     print(result.status)
+#     print(result.status == CheckResultStatus.FAILED)
+#     print(result.ts_execution_start)
+#     print(result.ts_execution_end)
 
 
 # --------------------------
@@ -81,10 +116,6 @@ print(results.results)
 #import sys
 #sys.exit()
 
-import boto3
-from dqdq.functional.validate import validate
-from dqdq.functional.checks import SQLCheck, NotNull
-from dqdq.functional.backends.athena_backend import store_failed_results_to_s3
 
 boto3_session = boto3.Session(profile_name="iamadmin-prod-north", region_name="eu-north-1")
 
@@ -107,8 +138,8 @@ report = generate_html_report(results, max_rows=100)
 with open("athena.html", "w") as f:
     f.write(report)
 
-store_failed_results_to_s3(
+write_failed_check_results_to_s3(
     results=results,
-    s3_prefix="",
+    s3_prefix="s3://",
     session=boto3_session
 )

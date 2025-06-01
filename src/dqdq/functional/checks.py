@@ -5,6 +5,9 @@ from enum import Enum
 class SeverityLevel(str, Enum):
     WARNING = "WARNING"
     CRITICAL = "CRITICAL"
+    
+    def __str__(self) -> str:
+        return self.value
 
 class BaseCheck:
     def __init__(self, name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL):
