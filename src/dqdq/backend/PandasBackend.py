@@ -1,5 +1,5 @@
 from ..backends import DataFrameBackend, QueryResult
-from ..checks import BaseCheck, CheckResult, NotNull, SQLBasedCheck
+from ..checks import BaseCheck, CheckResult, NotNull, NotNullAnd, NotNullOr, SQLBasedCheck, Unique
 
 from datetime import datetime
 import polars as pl
@@ -31,6 +31,12 @@ class PandasBackend(DataFrameBackend):
         if isinstance(check, SQLBasedCheck):
             details = check.formatted_query
             query_result = self._validate_raw_sql(check=check, dfs=self.dfs)
+        if isinstance(check, NotNullAnd):
+            query_result = self._validate_not_null_and(check.table, check.columns, self.dfs)
+        if isinstance(check, NotNullOr):
+            query_result = self._validate_not_null_or(check.table, check.columns, self.dfs)
+        if isinstance(check, Unique):
+            query_result = self._validate_unique(check.table, check.columns, self.dfs)
 
         ts_execution_end = datetime.now()
 
@@ -54,6 +60,30 @@ class PandasBackend(DataFrameBackend):
         query = f"SELECT * FROM {table} WHERE {where_clause}"
         query_result = self._execute_duckdb_query(dfs=dfs, query=query)
         return query_result
+
+    def _validate_not_null_and(self, table: str, columns: list[str], dfs: dict[str, Any]) -> QueryResult:
+        where_clause = " AND ".join(f"{col} IS NULL" for col in columns)
+        query = f"SELECT * FROM {table} WHERE {where_clause}"
+        query_result = self._execute_duckdb_query(dfs=dfs, query=query)
+        return query_result
+    
+    def _validate_not_null_or(self, table: str, columns: list[str], dfs: dict[str, Any]) -> QueryResult:
+        where_clause = " OR ".join(f"{col} IS NULL" for col in columns)
+        query = f"SELECT * FROM {table} WHERE {where_clause}"
+        query_result = self._execute_duckdb_query(dfs=dfs, query=query)
+        return query_result
+    
+    def _validate_unique(self, table: str, columns: list[str], dfs: dict[str, Any]) -> QueryResult:
+        cols = ", ".join(columns)
+
+        query = f"""
+            SELECT {cols}, COUNT(*) AS count
+            FROM {table}
+            GROUP BY {cols}
+            HAVING COUNT(*) > 1
+        """
+        return self._execute_duckdb_query(dfs=dfs, query=query)
+    
 
     # TODO: evtl. QueryResult umbenennen
     def _execute_duckdb_query(self, query: str, dfs: dict[str, Any]) -> QueryResult:

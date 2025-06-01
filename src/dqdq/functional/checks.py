@@ -1,13 +1,16 @@
-import sqlparse
-from typing import Optional, Union
 from enum import Enum
+from typing import Optional, Union
+
+import sqlparse
+
 
 class SeverityLevel(str, Enum):
     WARNING = "WARNING"
     CRITICAL = "CRITICAL"
-    
+
     def __str__(self) -> str:
         return self.value
+
 
 class BaseCheck:
     def __init__(self, name: Optional[str] = None, severity: Union[SeverityLevel, str] = SeverityLevel.CRITICAL):
@@ -22,7 +25,9 @@ class BaseCheck:
 
 
 class TemplatedCheck(BaseCheck):
-    def __init__(self, table: str = "df_default", name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL):
+    def __init__(
+        self, table: str = "df_default", name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL
+    ):
         super().__init__(name, severity)
         self.table = table
 
@@ -44,9 +49,14 @@ class SQLCheck(BaseCheck):
     def computed_name(self) -> str:
         return self.name or self.__class__.__name__
 
-
 class NotNull(TemplatedCheck):
-    def __init__(self, column: str, table: str = "df_default", name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL):
+    def __init__(
+        self,
+        column: str,
+        table: str = "df_default",
+        name: Optional[str] = None,
+        severity: SeverityLevel = SeverityLevel.CRITICAL,
+    ):
         super().__init__(table, name, severity)
         self.column = column
 
@@ -54,22 +64,81 @@ class NotNull(TemplatedCheck):
     def computed_name(self) -> str:
         return self.name or f"{self.__class__.__name__} on {self.table}({self.column})"
 
-
 class NotNullAnd(TemplatedCheck):
-    def __init__(self, columns: list[str], table: str = "df_default", name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL):
+    def __init__(
+        self,
+        columns: list[str],
+        table: str = "df_default",
+        name: Optional[str] = None,
+        severity: SeverityLevel = SeverityLevel.CRITICAL,
+    ):
         super().__init__(table, name, severity)
         self.columns = columns
 
     @property
     def computed_name(self) -> str:
         return self.name or f"{self.__class__.__name__} on {self.table}({', '.join(self.columns)})"
-
 
 class NotNullOr(TemplatedCheck):
-    def __init__(self, columns: list[str], table: str = "df_default", name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL):
+    def __init__(
+        self,
+        columns: list[str],
+        table: str = "df_default",
+        name: Optional[str] = None,
+        severity: SeverityLevel = SeverityLevel.CRITICAL,
+    ):
         super().__init__(table, name, severity)
         self.columns = columns
 
     @property
     def computed_name(self) -> str:
         return self.name or f"{self.__class__.__name__} on {self.table}({', '.join(self.columns)})"
+
+class Unique(TemplatedCheck):
+    def __init__(
+        self,
+        column: Optional[str] = None,
+        columns: Optional[list[str]] = None,
+        table: str = "df_default",
+        name: Optional[str] = None,
+        severity: SeverityLevel = SeverityLevel.CRITICAL,
+    ):
+        super().__init__(table, name, severity)
+
+        if (column is None) == (columns is None):
+            raise ValueError("Exactly one of 'column' or 'columns' must be provided, not both or neither.")
+
+        self.columns = [column] if column else columns
+
+    @property
+    def computed_name(self) -> str:
+        return self.name or f"{self.__class__.__name__} on {self.table}({', '.join(self.columns)})"
+
+class UniqueAll(TemplatedCheck):
+    def __init__(
+        self,
+        table: str = "df_default",
+        name: Optional[str] = None,
+        severity: SeverityLevel = SeverityLevel.CRITICAL,
+    ):
+        super().__init__(table, name, severity)
+
+    @property
+    def computed_name(self) -> str:
+        return self.name or f"{self.__class__.__name__} on {self.table}(all columns)"
+
+class UniqueAllExcept(TemplatedCheck):
+    def __init__(
+        self,
+        exclude_columns: list[str],
+        table: str = "df_default",
+        name: Optional[str] = None,
+        severity: SeverityLevel = SeverityLevel.CRITICAL,
+    ):
+        super().__init__(table, name, severity)
+        self.exclude_columns = exclude_columns
+
+    @property
+    def computed_name(self) -> str:
+        excluded = ', '.join(self.exclude_columns)
+        return self.name or f"{self.__class__.__name__} on {self.table}(excluding: {excluded})"

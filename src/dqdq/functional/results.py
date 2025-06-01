@@ -1,18 +1,17 @@
-from typing import Any, Optional, Union
+from dataclasses import dataclass
 from datetime import datetime, timezone
-from enum import Enum
-import pytz
-from .check_result import CheckResult, CheckResultStatus, SeverityLevel
+from typing import Optional
 
 import polars as pl
-from dataclasses import dataclass
+import pytz
+from rich import box
+from rich.columns import Columns
 from rich.console import Console
-from rich.text import Text
 from rich.panel import Panel
 from rich.table import Table
-from rich.columns import Columns
-from rich import box
-from rich.padding import Padding
+from rich.text import Text
+
+from .check_result import CheckResult, CheckResultStatus, SeverityLevel
 
 
 @dataclass
@@ -79,10 +78,16 @@ class ValidationResult:
         return any(result.status == CheckResultStatus.PASSED for result in self.results)
 
     def any_warnings(self) -> bool:
-        return any(result.status == CheckResultStatus.FAILED and result.check.severity == SeverityLevel.WARNING for result in self.results)
+        return any(
+            result.status == CheckResultStatus.FAILED and result.check.severity == SeverityLevel.WARNING
+            for result in self.results
+        )
 
     def any_critical(self) -> bool:
-        return any(result.status == CheckResultStatus.FAILED and result.check.severity == SeverityLevel.CRITICAL for result in self.results)
+        return any(
+            result.status == CheckResultStatus.FAILED and result.check.severity == SeverityLevel.CRITICAL
+            for result in self.results
+        )
 
     @property
     def total_checks(self) -> list[CheckResult]:
@@ -209,26 +214,22 @@ class ValidationResult:
         """Generate and print a Rich-styled report"""
         if config.show_header and not config.compact_mode:
             self._print_rich_header(config)
-        
+
         if config.show_summary:
             self._print_rich_summary(config)
-        
+
         if config.show_checks:
             self._print_rich_checks(config)
 
     def _print_rich_header(self, config: ReportConfig) -> None:
         """Print Rich-styled header"""
-        ts = self.created_timezone(config.timezone).strftime('%Y-%m-%d %H:%M:%S %Z')
-        title = config.title or 'Validation Results'
-        
+        ts = self.created_timezone(config.timezone).strftime("%Y-%m-%d %H:%M:%S %Z")
+        title = config.title or "Validation Results"
+
         header_text = Text(f"{title}", style="bold white")
         timestamp_text = Text(f"Generated: {ts}", style="dim white")
-        
-        header_panel = Panel(
-            Text.assemble(header_text, "\n", timestamp_text),
-            border_style="blue",
-            padding=(1, 2)
-        )
+
+        header_panel = Panel(Text.assemble(header_text, "\n", timestamp_text), border_style="blue", padding=(1, 2))
         self.console.print(header_panel)
         self.console.print()
 
@@ -246,20 +247,20 @@ class ValidationResult:
         summary_table = Table(show_header=False, box=None, padding=(0, 1))
         summary_table.add_column(style="cyan", justify="left")
         summary_table.add_column(style="white", justify="right")
-        
+
         summary_table.add_row("Total checks:", str(self.total_checks_count))
         summary_table.add_row("Passed:", f"[green]{self.passed_checks_count}[/green]")
-        
+
         if self.critical_failures_count > 0:
             summary_table.add_row("Failed (Critical):", f"[red]{self.critical_failures_count}[/red]")
         else:
             summary_table.add_row("Failed (Critical):", f"[dim]{self.critical_failures_count}[/dim]")
-            
+
         if self.warning_failures_count > 0:
             summary_table.add_row("Failed (Warning):", f"[yellow]{self.warning_failures_count}[/yellow]")
         else:
             summary_table.add_row("Failed (Warning):", f"[dim]{self.warning_failures_count}[/dim]")
-            
+
         if self.execution_errors_count > 0:
             summary_table.add_row("Execution errors:", f"[magenta]{self.execution_errors_count}[/magenta]")
         else:
@@ -268,12 +269,9 @@ class ValidationResult:
         # Create the summary panel
         summary_content = Text.assemble(status_text, "\n\n")
         summary_panel = Panel(
-            Columns([summary_table], expand=True),
-            title="Summary",
-            border_style=border_style,
-            padding=(1, 2)
+            Columns([summary_table], expand=True), title="Summary", border_style=border_style, padding=(1, 2)
         )
-        
+
         self.console.print(status_text, justify="center")
         self.console.print()
         self.console.print(summary_panel)
@@ -283,7 +281,7 @@ class ValidationResult:
         """Print Rich-styled checks section"""
         results = self._sorted_results_by_status()
         filtered = []
-        
+
         for r in results:
             if r.status == CheckResultStatus.PASSED and not config.show_passed:
                 continue
@@ -292,23 +290,18 @@ class ValidationResult:
             if r.status == CheckResultStatus.EXECUTION_ERROR and not config.show_errors:
                 continue
             filtered.append(r)
-        
+
         if not filtered:
             return
 
         # Create checks table
-        checks_table = Table(
-            show_header=True,
-            header_style="bold cyan",
-            box=box.ROUNDED,
-            expand=True
-        )
-        
+        checks_table = Table(show_header=True, header_style="bold cyan", box=box.ROUNDED, expand=True)
+
         checks_table.add_column("Status", style="bold", width=8, justify="center")
         checks_table.add_column("Severity", width=10, justify="center")
         checks_table.add_column("Check Name", style="bold")
         checks_table.add_column("Result", justify="right")
-        
+
         if config.show_execution_times:
             checks_table.add_column("Time", justify="right", style="dim")
 
@@ -345,18 +338,13 @@ class ValidationResult:
             # Add row to table
             row_data = [status_cell, severity_cell, check_name, result_cell]
             if config.show_execution_times:
-                time_cell = f"{result.execution_time:.2f}s" if hasattr(result, 'execution_time') else "-"
+                time_cell = f"{result.execution_time:.2f}s" if hasattr(result, "execution_time") else "-"
                 row_data.append(time_cell)
-            
+
             checks_table.add_row(*row_data)
 
         # Print the checks table
-        checks_panel = Panel(
-            checks_table,
-            title="Detailed Results",
-            border_style="blue",
-            padding=(1, 1)
-        )
+        checks_panel = Panel(checks_table, title="Detailed Results", border_style="blue", padding=(1, 1))
         self.console.print(checks_panel)
 
         # Print details if requested
@@ -366,18 +354,18 @@ class ValidationResult:
     def _print_rich_details(self, results: list[CheckResult], config: ReportConfig) -> None:
         """Print Rich-styled details for failed checks"""
         details_shown = False
-        
+
         for result in results:
             if result.status == CheckResultStatus.PASSED and not result.details:
                 continue
-                
+
             details_content = []
-            
+
             if result.status == CheckResultStatus.EXECUTION_ERROR and result.details:
                 details_content.append(f"[red]Error Details:[/red] {result.details}")
             elif result.status == CheckResultStatus.FAILED:
                 if result.df_result is not None and len(result.df_result) > 0:
-                    details_content.append(f"[yellow]Sample of failed rows:[/yellow]")
+                    details_content.append("[yellow]Sample of failed rows:[/yellow]")
                     sample = result.df_result.head(config.max_sample_rows)
                     # Format the dataframe with syntax highlighting
                     df_str = str(sample)
@@ -386,17 +374,17 @@ class ValidationResult:
                     details_content.append(f"[yellow]Additional Details:[/yellow] {result.details}")
             elif result.status == CheckResultStatus.PASSED and result.details:
                 details_content.append(f"[green]Details:[/green] {result.details}")
-            
+
             if details_content:
                 if not details_shown:
                     self.console.print()
                     details_shown = True
-                
+
                 detail_panel = Panel(
                     "\n".join(details_content),
                     title=f"Details: {result.check.computed_name}",
                     border_style="dim",
-                    padding=(1, 2)
+                    padding=(1, 2),
                 )
                 self.console.print(detail_panel)
 
@@ -414,12 +402,8 @@ class ValidationResult:
     def _generate_header(self, config: ReportConfig) -> str:
         if config.compact_mode:
             return ""
-        ts = self.created_timezone(config.timezone).strftime('%Y-%m-%d %H:%M:%S %Z')
-        return "\n".join([
-            "=" * 50,
-            f"{config.title or 'Validation Results'} ({ts})",
-            "=" * 50
-        ])
+        ts = self.created_timezone(config.timezone).strftime("%Y-%m-%d %H:%M:%S %Z")
+        return "\n".join(["=" * 50, f"{config.title or 'Validation Results'} ({ts})", "=" * 50])
 
     def _generate_summary(self, config: ReportConfig) -> str:
         status_text = "ALL CHECKS PASSED" if self.all_passed() else "CHECKS FAILED OR ERRORS OCCURRED"
@@ -436,7 +420,7 @@ class ValidationResult:
             f"Failed (Critical): {self.critical_failures_count}",
             f"Failed (Warning): {self.warning_failures_count}",
             f"Execution errors: {self.execution_errors_count}",
-            "-" * 40
+            "-" * 40,
         ]
         return "\n".join(summary_parts)
 
@@ -467,18 +451,21 @@ class ValidationResult:
         return parts
 
     def _sorted_results_by_status(self) -> list[CheckResult]:
-        return sorted(self.results, key=lambda r: {
-            CheckResultStatus.EXECUTION_ERROR: 0,
-            CheckResultStatus.FAILED: 1,
-            CheckResultStatus.PASSED: 2
-        }[r.status])
+        return sorted(
+            self.results,
+            key=lambda r: {
+                CheckResultStatus.EXECUTION_ERROR: 0,
+                CheckResultStatus.FAILED: 1,
+                CheckResultStatus.PASSED: 2,
+            }[r.status],
+        )
 
     def _format_check_line(self, result: CheckResult, config: ReportConfig) -> str:
         icon = {
             CheckResultStatus.PASSED: "✅" if config.use_emojis else "[PASS]",
             CheckResultStatus.FAILED: {
                 SeverityLevel.CRITICAL: "❌" if config.use_emojis else "[FAIL]",
-                SeverityLevel.WARNING: "⚠️" if config.use_emojis else "[WARN]"
+                SeverityLevel.WARNING: "⚠️" if config.use_emojis else "[WARN]",
             }.get(result.check.severity, "❌"),
             CheckResultStatus.EXECUTION_ERROR: "💥" if config.use_emojis else "[ERROR]",
         }[result.status]
