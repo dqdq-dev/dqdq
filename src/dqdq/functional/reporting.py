@@ -1,13 +1,14 @@
-from .results import ValidationResult
-from .checks import SeverityLevel
-from .check_result import CheckResultStatus, CheckResult
+import os
 from typing import Optional
 
 import polars as pl
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
-import os
+from .check_result import CheckResult, CheckResultStatus
+from .checks import SeverityLevel
+from .results import ValidationResult
+
 
 def generate_html_report(
     validation_result: ValidationResult, max_rows: int = 10, title: Optional[str] = "Validation Report"

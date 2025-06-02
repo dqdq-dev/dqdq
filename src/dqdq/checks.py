@@ -172,4 +172,3 @@ class NotNull(TemplatedCheck):
 
 def check_sql(query: str, name: Optional[str]) -> SQLCheck:
     return SQLCheck(query=query, name=name)
-

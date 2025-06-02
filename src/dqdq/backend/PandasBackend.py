@@ -1,10 +1,12 @@
+from datetime import datetime
+from typing import Any
+
+import duckdb
+import polars as pl
+
 from ..backends import DataFrameBackend, QueryResult
 from ..checks import BaseCheck, CheckResult, NotNull, NotNullAnd, NotNullOr, SQLBasedCheck, Unique
 
-from datetime import datetime
-import polars as pl
-import duckdb
-from typing import Any
 
 class PandasBackend(DataFrameBackend):
     def _validate_dataframe_types(self) -> None:
@@ -66,13 +68,13 @@ class PandasBackend(DataFrameBackend):
         query = f"SELECT * FROM {table} WHERE {where_clause}"
         query_result = self._execute_duckdb_query(dfs=dfs, query=query)
         return query_result
-    
+
     def _validate_not_null_or(self, table: str, columns: list[str], dfs: dict[str, Any]) -> QueryResult:
         where_clause = " OR ".join(f"{col} IS NULL" for col in columns)
         query = f"SELECT * FROM {table} WHERE {where_clause}"
         query_result = self._execute_duckdb_query(dfs=dfs, query=query)
         return query_result
-    
+
     def _validate_unique(self, table: str, columns: list[str], dfs: dict[str, Any]) -> QueryResult:
         cols = ", ".join(columns)
 
@@ -83,7 +85,6 @@ class PandasBackend(DataFrameBackend):
             HAVING COUNT(*) > 1
         """
         return self._execute_duckdb_query(dfs=dfs, query=query)
-    
 
     # TODO: evtl. QueryResult umbenennen
     def _execute_duckdb_query(self, query: str, dfs: dict[str, Any]) -> QueryResult:

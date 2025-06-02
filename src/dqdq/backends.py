@@ -1,12 +1,10 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any, Optional
 
-import duckdb
 import polars as pl
 
-from .checks import BaseCheck, CheckResult, NotNull, SQLBasedCheck
+from .checks import BaseCheck, CheckResult, SQLBasedCheck
 
 
 # TODO: evtl. QueryResult umbenennen
@@ -86,7 +84,6 @@ class DataFrameBackend(Backend):
             check_results.append(check_result)
 
         return check_results
-
 
 
 class RemoteBackend(Backend):

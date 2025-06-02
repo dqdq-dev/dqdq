@@ -15,13 +15,15 @@ import boto3
 # --------------------------
 import polars as pl
 
-from dqdq.functional.checks import NotNull, SQLCheck, Unique, NotNullAnd, NotNullOr, UniqueAll, UniqueAllExcept
+from dqdq.functional.checks import NotNull, NotNullAnd, NotNullOr, SQLCheck, Unique, UniqueAll, UniqueAllExcept
 from dqdq.functional.reporting import generate_html_report
 from dqdq.functional.utils.aws import write_failed_check_results_to_s3
 from dqdq.functional.validate import validate
 
-dfs = {"users": pl.DataFrame({"id": [1, 2, None]}), "orders": pl.DataFrame({"amount": [100, 200, 300, 300],
-                                                                            "id": [1, None, 3, 3]})}
+dfs = {
+    "users": pl.DataFrame({"id": [1, 2, None]}),
+    "orders": pl.DataFrame({"amount": [100, 200, 300, 300], "id": [1, None, 3, 3]}),
+}
 checks = [
     SQLCheck("SELECT * FROM users WHERE id IS NULL", name="Null ID Check"),
     SQLCheck("SELECT * FROM users WHERE id IS NULL", name="Null ID Check2", severity="warning"),

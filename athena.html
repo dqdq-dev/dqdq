@@ -290,7 +290,7 @@
 <body>
 <h1>Validation Report</h1>
 <div class="timestamp-info">
-    <p>Executed 4 checks (2025-06-01 16:32:21 UTC)</p>
+    <p>Executed 4 checks (2025-06-02 00:14:40 UTC)</p>
 </div>
 <div class="summary">
     <div class="progress-bar">
@@ -327,25 +327,25 @@
             <th>Check Name</th>
             <th>Error Message</th>
         </tr>
-
+        
         <tr class="main-row">
             <td class="status execution-error">EXECUTION_ERROR</td>
-            <td class="time">1.86s</td>
+            <td class="time">1.61s</td>
             <td>
                 <div class="check-cell">
                     <span>garbage check</span>
 
 
+                    
 
-
-
+                    
                     <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Details</button>
-
+                    
 
                 </div>
             </td>
             <td class="errors">Traceback (most recent call last):
-  File &#34;/workspace/src/dqdq/functional/backends/athena_backend.py&#34;, line 56, in _run_sql_check
+  File &#34;/workspace/src/dqdq/functional/backends/athena_backend.py&#34;, line 60, in _run_sql_check
     df = wr.athena.read_sql_query(
         sql=query,
     ...&lt;2 lines&gt;...
@@ -413,29 +413,29 @@ botocore.errorfactory.InvalidRequestException: An error occurred (InvalidRequest
             <td colspan="4">
                 <div class="sql-query-content" style="display: none;">sfdfsghdghh dsfgdfh</div>
                 <div class="failures-content" style="display: none;">
-
+                    
                 </div>
             </td>
         </tr>
-
+        
         <tr class="main-row">
             <td class="status execution-error">EXECUTION_ERROR</td>
-            <td class="time">3.21s</td>
+            <td class="time">3.02s</td>
             <td>
                 <div class="check-cell">
                     <span>vety high user_id</span>
 
 
+                    
 
-
-
+                    
                     <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Details</button>
-
+                    
 
                 </div>
             </td>
             <td class="errors">Traceback (most recent call last):
-  File &#34;/workspace/src/dqdq/functional/backends/athena_backend.py&#34;, line 56, in _run_sql_check
+  File &#34;/workspace/src/dqdq/functional/backends/athena_backend.py&#34;, line 60, in _run_sql_check
     df = wr.athena.read_sql_query(
         sql=query,
     ...&lt;2 lines&gt;...
@@ -496,33 +496,33 @@ botocore.errorfactory.InvalidRequestException: An error occurred (InvalidRequest
     return function(**args)
   File &#34;/workspace/.venv/lib/python3.13/site-packages/awswrangler/athena/_executions.py&#34;, line 230, in wait_query
     raise exceptions.QueryFailed(response[&#34;Status&#34;].get(&#34;StateChangeReason&#34;))
-awswrangler.exceptions.QueryFailed: TYPE_MISMATCH: line 8:16: Cannot apply operator: varchar(1) &lt; integer. You may need to manually clean the data at location &#39;s3://aws-athena-query-results-590183676427-eu-north-1/tables/6ece7547-6de7-4a0d-a0af-467e567117be&#39; before retrying. Athena will not delete data in your account.
+awswrangler.exceptions.QueryFailed: TYPE_MISMATCH: line 8:16: Cannot apply operator: varchar(1) &lt; integer. You may need to manually clean the data at location &#39;s3://aws-athena-query-results-590183676427-eu-north-1/tables/ae148acc-9282-4107-9aeb-96e41871170a&#39; before retrying. Athena will not delete data in your account.
 </td>
         </tr>
         <tr class="detail-row">
             <td colspan="4">
                 <div class="sql-query-content" style="display: none;">select * from my_table where user_id &gt; 100</div>
                 <div class="failures-content" style="display: none;">
-
+                    
                 </div>
             </td>
         </tr>
-
+        
         <tr class="main-row">
             <td class="status error">FAILED (critical)</td>
-            <td class="time">4.86s</td>
+            <td class="time">6.46s</td>
             <td>
                 <div class="check-cell">
                     <span>Just get all rows</span>
 
 
-
+                    
                     <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
+                    
 
-
-
+                    
                     <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Details</button>
-
+                    
 
                 </div>
             </td>
@@ -565,20 +565,20 @@ awswrangler.exceptions.QueryFailed: TYPE_MISMATCH: line 8:16: Cannot apply opera
                 </div>
             </td>
         </tr>
-
+        
         <tr class="main-row">
             <td class="status pass">PASSED</td>
-            <td class="time">4.06s</td>
+            <td class="time">5.41s</td>
             <td>
                 <div class="check-cell">
                     <span>NotNull on my_table(user_id)</span>
 
 
+                    
 
-
-
+                    
                     <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Details</button>
-
+                    
 
                 </div>
             </td>
@@ -588,11 +588,11 @@ awswrangler.exceptions.QueryFailed: TYPE_MISMATCH: line 8:16: Cannot apply opera
             <td colspan="4">
                 <div class="sql-query-content" style="display: none;">SELECT * FROM my_table WHERE user_id IS NULL</div>
                 <div class="failures-content" style="display: none;">
-
+                    
                 </div>
             </td>
         </tr>
-
+        
     </table>
 </div>
 

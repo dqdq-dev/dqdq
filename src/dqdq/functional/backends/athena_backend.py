@@ -1,16 +1,18 @@
-from typing import Any
-from datetime import datetime
-import boto3
-import awswrangler as wr
-import polars as pl
 import traceback
+from datetime import datetime
+from typing import Any
 
+import awswrangler as wr
+import boto3
+import polars as pl
+
+from ..checks import NotNull, SQLCheck, BaseCheck
 from ..results import CheckResult, SpecificCheckResult
-from ..checks import SQLCheck, NotNull
 from .base import Backend
 
 
 class AthenaBackend(Backend):
+
     def __init__(self, session: boto3.Session, database: str, workgroup: str = "primary"):
         if not session:
             raise ValueError("AthenaBackend requires a boto3 session.")
@@ -21,10 +23,12 @@ class AthenaBackend(Backend):
         self.workgroup = workgroup
         self.storing = True
 
-    def validate(self, checks: list[Any], dfs: dict[str, Any] | None = None) -> list[CheckResult]:
+    def validate(self, checks: list[BaseCheck]) -> list[CheckResult]:
         return [self._run_check(check) for check in checks]
 
-    def _run_check(self, check: Any) -> CheckResult:
+    def _run_check(self, check: BaseCheck) -> CheckResult:
+        import logging
+        logging.info(f"Running: {check.computed_name}")
         start = datetime.now()
 
         if isinstance(check, SQLCheck):
@@ -42,7 +46,7 @@ class AthenaBackend(Backend):
             ts_execution_end=end,
             df_result=result.df_result,
             error_message=result.error_message,
-            details=result.details
+            details=result.details,
         )
 
 
@@ -51,7 +55,7 @@ def _run_sql_check(query: str, database: str, session: boto3.Session) -> Specifi
     df_result = pl.DataFrame()
     error_message = None
     details = query
-    
+
     try:
         df = wr.athena.read_sql_query(
             sql=query,
@@ -63,12 +67,8 @@ def _run_sql_check(query: str, database: str, session: boto3.Session) -> Specifi
     except Exception:
         error_message = traceback.format_exc()
 
-    return SpecificCheckResult(
-        df_result=df_result,
-        error_message=error_message,
-        details=details
-    )
+    return SpecificCheckResult(df_result=df_result, error_message=error_message, details=details)
+
 
 def _compile_not_null_check_query(check: NotNull) -> str:
     return f"SELECT * FROM {check.table} WHERE {check.column} IS NULL"
-

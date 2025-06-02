@@ -290,7 +290,7 @@
 <body>
 <h1>Validation Report</h1>
 <div class="timestamp-info">
-    <p>Executed 11 checks (2025-06-01 17:43:57 UTC)</p>
+    <p>Executed 11 checks (2025-06-01 23:54:08 UTC)</p>
 </div>
 <div class="summary">
     <div class="progress-bar">
@@ -345,7 +345,7 @@
                 </div>
             </td>
             <td class="errors">Traceback (most recent call last):
-  File &#34;/workspace/src/dqdq/functional/backends/polars_backend.py&#34;, line 54, in _run_sql
+  File &#34;/workspace/src/dqdq/functional/backends/base_dataframe_backend.py&#34;, line 88, in _execute_sql
     df_result = conn.execute(query).pl()
                 ~~~~~~~~~~~~^^^^^^^
 duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECTdgdfg&#34;
@@ -383,29 +383,29 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
         <tr class="detail-row">
             <td colspan="4">
                 <div class="sql-query-content" style="display: none;">
-        WITH counts AS (
-            SELECT amount, id, COUNT(*) AS count
-            FROM df
-            GROUP BY amount, id
-            HAVING COUNT(*) &gt; 1
-        )
-        SELECT * FROM counts
-        ORDER BY count DESC, amount, id
-    </div>
+            WITH counts AS (
+                SELECT COUNT(*) AS count_occurence, amount, id
+                FROM df
+                GROUP BY amount, id
+                HAVING COUNT(*) &gt; 1
+            )
+            SELECT * FROM counts
+            ORDER BY count_occurence DESC, amount, id
+        </div>
                 <div class="failures-content" style="display: none;">
                     <table border="1" class="dataframe">
   <thead>
     <tr style="text-align: right;">
+      <th>count_occurence</th>
       <th>amount</th>
       <th>id</th>
-      <th>count</th>
     </tr>
   </thead>
   <tbody>
     <tr>
+      <td>2</td>
       <td>300</td>
       <td>3</td>
-      <td>2</td>
     </tr>
   </tbody>
 </table>
@@ -436,26 +436,26 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
         <tr class="detail-row">
             <td colspan="4">
                 <div class="sql-query-content" style="display: none;">
-        SELECT *, COUNT(*) AS count
-        FROM df
-        GROUP BY ALL
-        HAVING COUNT(*) &gt; 1
-        ORDER BY count DESC
-    </div>
+            SELECT COUNT(*) AS count_occurence, *
+            FROM df
+            GROUP BY ALL
+            HAVING COUNT(*) &gt; 1
+            ORDER BY count_occurence DESC
+        </div>
                 <div class="failures-content" style="display: none;">
                     <table border="1" class="dataframe">
   <thead>
     <tr style="text-align: right;">
+      <th>count_occurence</th>
       <th>amount</th>
       <th>id</th>
-      <th>count</th>
     </tr>
   </thead>
   <tbody>
     <tr>
+      <td>2</td>
       <td>300</td>
       <td>3</td>
-      <td>2</td>
     </tr>
   </tbody>
 </table>
@@ -486,18 +486,18 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
         <tr class="detail-row">
             <td colspan="4">
                 <div class="sql-query-content" style="display: none;">
-        SELECT * EXCLUDE (amount), COUNT(*) AS count
-        FROM df
-        GROUP BY ALL
-        HAVING COUNT(*) &gt; 1
-        ORDER BY count DESC
-    </div>
+            SELECT * EXCLUDE (amount), COUNT(*) AS count_occurence
+            FROM df
+            GROUP BY ALL
+            HAVING COUNT(*) &gt; 1
+            ORDER BY count_occurence DESC
+        </div>
                 <div class="failures-content" style="display: none;">
                     <table border="1" class="dataframe">
   <thead>
     <tr style="text-align: right;">
       <th>id</th>
-      <th>count</th>
+      <th>count_occurence</th>
     </tr>
   </thead>
   <tbody>
@@ -555,7 +555,7 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
         
         <tr class="main-row">
             <td class="status warning">FAILED (warning)</td>
-            <td class="time">0.02s</td>
+            <td class="time">0.01s</td>
             <td>
                 <div class="check-cell">
                     <span>Null ID Check2</span>

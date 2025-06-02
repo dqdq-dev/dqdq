@@ -1,9 +1,12 @@
-from datetime import datetime
-from ..checks import BaseCheck
-from typing import Optional
-from enum import Enum
-import polars as pl
 from dataclasses import dataclass
+from datetime import datetime
+from enum import Enum
+from typing import Optional
+
+import polars as pl
+
+from ..checks import BaseCheck
+
 
 class SeverityLevel(str, Enum):
     WARNING = "WARNING"
@@ -50,8 +53,7 @@ class CheckResult:
         report_check_result = f"{self.status.value}: {self.check.computed_name}\n"
         report_check_result += rows_info
         return report_check_result
-    
+
     @property
     def failed_rows(self) -> pl.DataFrame | None:
         return self.df_result  # or whatever the real attr is
-

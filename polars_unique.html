@@ -327,7 +327,7 @@
             <th>Check Name</th>
             <th>Error Message</th>
         </tr>
-        
+
         <tr class="main-row">
             <td class="status error">FAILED (critical)</td>
             <td class="time">0.01s</td>
@@ -336,13 +336,13 @@
                     <span>my SQL check</span>
 
 
-                    
-                    <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
-                    
 
-                    
+                    <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
+
+
+
                     <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Details</button>
-                    
+
 
                 </div>
             </td>
@@ -375,7 +375,7 @@ WHERE id &gt; 1</div>
                 </div>
             </td>
         </tr>
-        
+
         <tr class="main-row">
             <td class="status error">FAILED (critical)</td>
             <td class="time">0.01s</td>
@@ -384,11 +384,11 @@ WHERE id &gt; 1</div>
                     <span>NotNull on users(id)</span>
 
 
-                    
-                    <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
-                    
 
-                    
+                    <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
+
+
+
 
                 </div>
             </td>
@@ -415,7 +415,7 @@ WHERE id &gt; 1</div>
                 </div>
             </td>
         </tr>
-        
+
         <tr class="main-row">
             <td class="status error">FAILED (critical)</td>
             <td class="time">0.01s</td>
@@ -424,13 +424,13 @@ WHERE id &gt; 1</div>
                     <span>BetweenCheck on users(id) between -5 AND 1</span>
 
 
-                    
-                    <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
-                    
 
-                    
+                    <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
+
+
+
                     <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Details</button>
-                    
+
 
                 </div>
             </td>
@@ -459,7 +459,7 @@ WHERE id BETWEEN -5 AND 1</div>
                 </div>
             </td>
         </tr>
-        
+
         <tr class="main-row">
             <td class="status warning">FAILED (warning)</td>
             <td class="time">0.01s</td>
@@ -468,13 +468,13 @@ WHERE id BETWEEN -5 AND 1</div>
                     <span>SQLCheck</span>
 
 
-                    
-                    <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
-                    
 
-                    
+                    <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
+
+
+
                     <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Details</button>
-                    
+
 
                 </div>
             </td>
@@ -503,7 +503,7 @@ WHERE id &lt;= 1</div>
                 </div>
             </td>
         </tr>
-        
+
         <tr class="main-row">
             <td class="status pass">PASSED</td>
             <td class="time">0.01s</td>
@@ -512,11 +512,11 @@ WHERE id &lt;= 1</div>
                     <span>SQLCheck</span>
 
 
-                    
 
-                    
+
+
                     <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Details</button>
-                    
+
 
                 </div>
             </td>
@@ -528,11 +528,11 @@ WHERE id &lt;= 1</div>
 FROM users
 WHERE id == 1000</div>
                 <div class="failures-content" style="display: none;">
-                    
+
                 </div>
             </td>
         </tr>
-        
+
         <tr class="main-row">
             <td class="status pass">PASSED</td>
             <td class="time">0.01s</td>
@@ -541,9 +541,9 @@ WHERE id == 1000</div>
                     <span>NotNull on orders(amount)</span>
 
 
-                    
 
-                    
+
+
 
                 </div>
             </td>
@@ -553,11 +553,11 @@ WHERE id == 1000</div>
             <td colspan="4">
                 <div class="sql-query-content" style="display: none;">None</div>
                 <div class="failures-content" style="display: none;">
-                    
+
                 </div>
             </td>
         </tr>
-        
+
         <tr class="main-row">
             <td class="status pass">PASSED</td>
             <td class="time">0.02s</td>
@@ -566,11 +566,11 @@ WHERE id == 1000</div>
                     <span>Uniqueness on users(id)</span>
 
 
-                    
 
-                    
+
+
                     <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Details</button>
-                    
+
 
                 </div>
             </td>
@@ -587,11 +587,11 @@ FROM
    HAVING COUNT(*) &gt; 1) AS duplicates
 WHERE NOT (id IS NULL)</div>
                 <div class="failures-content" style="display: none;">
-                    
+
                 </div>
             </td>
         </tr>
-        
+
     </table>
 </div>
 
