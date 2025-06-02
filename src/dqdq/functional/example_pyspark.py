@@ -4,22 +4,7 @@ from dqdq.functional.reporting import generate_html_report
 from pyspark.sql import SparkSession
 
 spark = SparkSession.builder.getOrCreate()
-# df = spark.createDataFrame(
-#     [
-#         (1, "Alice"),
-#         (None, "Bob"),
-#         (3, None),
-#     ],
-#     ["id", "name"],
-# )
 
-
-# dfs = {
-#     "users": pl.DataFrame({"id": [1, 2, None]}),
-#     "orders": pl.DataFrame({"amount": [100, 200, 300, 300], "id": [1, None, 3, 3]}),
-# }
-
-# dfs converted to pyspark:
 df_users = spark.createDataFrame(
         [
             (1, "Alice"),
@@ -39,9 +24,6 @@ df_orders = spark.createDataFrame(
         ["amount", "id"],
     )
 
-spark.
-
-spark2 = SparkSession.builder.getOrCreate()
 dfs = {
     "users": df_users,
     "orders": df_orders,
@@ -62,7 +44,7 @@ checks = [
     NotNullOr(table="orders", columns=["amount", "id"]),
 ]
 
-results = validate(checks=checks, backend="pyspark", dfs=dfs, backend_options={"spark": spark2})
+results = validate(checks=checks, backend="pyspark", dfs=dfs, backend_options={"spark": spark})
 print("pyspark single DF result:")
 print(results)
 results.print_custom_report()
@@ -71,11 +53,19 @@ file_name = "pyspark_report.html"
 report = generate_html_report(results)
 with open(file_name, "w") as f:
     f.write(report)
+spark.stop()
 
-dfs = {
-    "users": df_users,
-}
 
+spark2 = SparkSession.builder.getOrCreate()
+df_orders = spark2.createDataFrame(
+        [
+            (100, 1),
+            (200, None),    
+            (300, 3),
+            (300, 3),
+        ],
+        ["amount", "id"],
+    )
 
 checks = [
     NotNull(column="amount"),
@@ -92,7 +82,7 @@ checks = [
     NotNullOr( columns=["amount", "id"]),
 ]
 
-results = validate(checks=checks, backend="pyspark", df=df_orders, backend_options={"spark": spark})
+results = validate(checks=checks, backend="pyspark", df=df_orders, backend_options={"spark": spark2})
 print("pyspark single DF result:")
 print(results)
 results.print_custom_report()
@@ -101,3 +91,4 @@ file_name = "pyspark_report.html"
 report = generate_html_report(results)
 with open(file_name, "w") as f:
     f.write(report)
+spark2.stop()

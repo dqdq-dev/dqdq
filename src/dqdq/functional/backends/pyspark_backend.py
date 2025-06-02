@@ -103,10 +103,23 @@ class PySparkBackend(DataFrameBackend, SparkSQLMixin):
         if dfs is None:
             raise ValueError("PySparkBackend requires 'dfs' with Spark DataFrames")
         
+        print("GOT THOSE")
+        print(dfs)
+        print("GOT THOSE")
+        print(dfs)
+        print("GOT THOSE")
+        print(dfs)
+        print("GOT THOSE")
+        print(dfs)
+        print("GOT THOSE")
+        print(dfs)
+        print("GOT THOSE")
+        print(dfs)
+
         # Register all DataFrames as temporary views upfront
         for table_name, df in dfs.items():
-            if hasattr(df, 'createOrReplaceTempView'):
-                df.createOrReplaceTempView(table_name)
+            print(f"registering as {table_name}")
+            df.createOrReplaceTempView(table_name)
         
         return [self._run_check(check, dfs) for check in checks]
 

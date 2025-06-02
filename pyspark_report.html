@@ -290,27 +290,27 @@
 <body>
 <h1>Validation Report</h1>
 <div class="timestamp-info">
-    <p>Executed 12 checks (2025-06-02 00:00:08 UTC)</p>
+    <p>Executed 12 checks (2025-06-02 00:39:57 UTC)</p>
 </div>
 <div class="summary">
     <div class="progress-bar">
-        <div class="execution-error-bar" style="width: 8.33%;"></div>
-        <div class="error-bar" style="width: 41.67%;"></div>
-        <div class="warning-bar" style="width: 8.33%;"></div>
+        <div class="execution-error-bar" style="width: 25.0%;"></div>
+        <div class="error-bar" style="width: 33.33%;"></div>
+        <div class="warning-bar" style="width: 0.0%;"></div>
         <div class="pass-bar" style="width: 41.67%;"></div>
     </div>
     <div class="summary-metrics">
         <div class="summary-item" data-status="execution-error" onclick="toggleFilter('execution-error')">
             <strong>Execution Errors</strong>
-            <span class="execution-error">1</span>
+            <span class="execution-error">3</span>
         </div>
         <div class="summary-item" data-status="error" onclick="toggleFilter('error')">
             <strong>Failed (Critical)</strong>
-            <span class="error">5</span>
+            <span class="error">4</span>
         </div>
         <div class="summary-item" data-status="warning" onclick="toggleFilter('warning')">
             <strong>Failed (Warning)</strong>
-            <span class="warning">1</span>
+            <span class="warning">0</span>
         </div>
         <div class="summary-item" data-status="pass" onclick="toggleFilter('pass')">
             <strong>Passed</strong>
@@ -326,6 +326,96 @@
             <th>Time</th>
             <th>Check Name</th>
             <th>Error Message</th>
+        </tr>
+        
+        <tr class="main-row">
+            <td class="status execution-error">EXECUTION_ERROR</td>
+            <td class="time">0.05s</td>
+            <td>
+                <div class="check-cell">
+                    <span>Null ID Check</span>
+
+
+                    
+
+                    
+                    <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Details</button>
+                    
+
+                </div>
+            </td>
+            <td class="errors">Traceback (most recent call last):
+  File &#34;/workspace/src/dqdq/functional/backends/pyspark_backend.py&#34;, line 37, in _execute_sql
+    spark_result = self.spark.sql(query)
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/pyspark/sql/session.py&#34;, line 1631, in sql
+    return DataFrame(self._jsparkSession.sql(sqlQuery, litArgs), self)
+                     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/py4j/java_gateway.py&#34;, line 1322, in __call__
+    return_value = get_return_value(
+        answer, self.gateway_client, self.target_id, self.name)
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/pyspark/errors/exceptions/captured.py&#34;, line 185, in deco
+    raise converted from None
+pyspark.errors.exceptions.captured.AnalysisException: [TABLE_OR_VIEW_NOT_FOUND] The table or view `users` cannot be found. Verify the spelling and correctness of the schema and catalog.
+If you did not qualify the name with a schema, verify the current_schema() output, or qualify the name with the correct schema and catalog.
+To tolerate the error on drop use DROP VIEW IF EXISTS or DROP TABLE IF EXISTS.; line 1 pos 14;
+&#39;Project [*]
++- &#39;Filter isnull(&#39;id)
+   +- &#39;UnresolvedRelation [users], [], false
+
+</td>
+        </tr>
+        <tr class="detail-row">
+            <td colspan="4">
+                <div class="sql-query-content" style="display: none;">SELECT * FROM users WHERE id IS NULL</div>
+                <div class="failures-content" style="display: none;">
+                    
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row">
+            <td class="status execution-error">EXECUTION_ERROR</td>
+            <td class="time">0.01s</td>
+            <td>
+                <div class="check-cell">
+                    <span>Null ID Check2</span>
+
+
+                    
+
+                    
+                    <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Details</button>
+                    
+
+                </div>
+            </td>
+            <td class="errors">Traceback (most recent call last):
+  File &#34;/workspace/src/dqdq/functional/backends/pyspark_backend.py&#34;, line 37, in _execute_sql
+    spark_result = self.spark.sql(query)
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/pyspark/sql/session.py&#34;, line 1631, in sql
+    return DataFrame(self._jsparkSession.sql(sqlQuery, litArgs), self)
+                     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/py4j/java_gateway.py&#34;, line 1322, in __call__
+    return_value = get_return_value(
+        answer, self.gateway_client, self.target_id, self.name)
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/pyspark/errors/exceptions/captured.py&#34;, line 185, in deco
+    raise converted from None
+pyspark.errors.exceptions.captured.AnalysisException: [TABLE_OR_VIEW_NOT_FOUND] The table or view `users` cannot be found. Verify the spelling and correctness of the schema and catalog.
+If you did not qualify the name with a schema, verify the current_schema() output, or qualify the name with the correct schema and catalog.
+To tolerate the error on drop use DROP VIEW IF EXISTS or DROP TABLE IF EXISTS.; line 1 pos 14;
+&#39;Project [*]
++- &#39;Filter isnull(&#39;id)
+   +- &#39;UnresolvedRelation [users], [], false
+
+</td>
+        </tr>
+        <tr class="detail-row">
+            <td colspan="4">
+                <div class="sql-query-content" style="display: none;">SELECT * FROM users WHERE id IS NULL</div>
+                <div class="failures-content" style="display: none;">
+                    
+                </div>
+            </td>
         </tr>
         
         <tr class="main-row">
@@ -375,49 +465,7 @@ SELECTdgdfg * FROM users WHERE id IS NULL
         
         <tr class="main-row">
             <td class="status error">FAILED (critical)</td>
-            <td class="time">0.12s</td>
-            <td>
-                <div class="check-cell">
-                    <span>Null ID Check</span>
-
-
-                    
-                    <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
-                    
-
-                    
-                    <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Details</button>
-                    
-
-                </div>
-            </td>
-            <td class="errors"></td>
-        </tr>
-        <tr class="detail-row">
-            <td colspan="4">
-                <div class="sql-query-content" style="display: none;">SELECT * FROM users WHERE id IS NULL</div>
-                <div class="failures-content" style="display: none;">
-                    <table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th>id</th>
-      <th>name</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>NaN</td>
-      <td>Bob</td>
-    </tr>
-  </tbody>
-</table>
-                </div>
-            </td>
-        </tr>
-        
-        <tr class="main-row">
-            <td class="status error">FAILED (critical)</td>
-            <td class="time">0.21s</td>
+            <td class="time">0.24s</td>
             <td>
                 <div class="check-cell">
                     <span>Unique on df(amount, id)</span>
@@ -470,7 +518,7 @@ SELECTdgdfg * FROM users WHERE id IS NULL
         
         <tr class="main-row">
             <td class="status error">FAILED (critical)</td>
-            <td class="time">0.22s</td>
+            <td class="time">0.2s</td>
             <td>
                 <div class="check-cell">
                     <span>UniqueAll on df(all columns)</span>
@@ -520,7 +568,7 @@ SELECTdgdfg * FROM users WHERE id IS NULL
         
         <tr class="main-row">
             <td class="status error">FAILED (critical)</td>
-            <td class="time">0.53s</td>
+            <td class="time">0.24s</td>
             <td>
                 <div class="check-cell">
                     <span>UniqueAllExcept on df(excluding: amount)</span>
@@ -568,7 +616,7 @@ SELECTdgdfg * FROM users WHERE id IS NULL
         
         <tr class="main-row">
             <td class="status error">FAILED (critical)</td>
-            <td class="time">0.13s</td>
+            <td class="time">0.44s</td>
             <td>
                 <div class="check-cell">
                     <span>NotNullOr on df(amount, id)</span>
@@ -609,19 +657,15 @@ SELECTdgdfg * FROM users WHERE id IS NULL
         </tr>
         
         <tr class="main-row">
-            <td class="status warning">FAILED (warning)</td>
-            <td class="time">0.14s</td>
+            <td class="status pass">PASSED</td>
+            <td class="time">0.73s</td>
             <td>
                 <div class="check-cell">
-                    <span>Null ID Check2</span>
+                    <span>NotNull on df(amount)</span>
 
 
                     
-                    <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
-                    
 
-                    
-                    <button class="toggle-btn" onclick="toggleDetail(this, 'query')">Details</button>
                     
 
                 </div>
@@ -630,22 +674,34 @@ SELECTdgdfg * FROM users WHERE id IS NULL
         </tr>
         <tr class="detail-row">
             <td colspan="4">
-                <div class="sql-query-content" style="display: none;">SELECT * FROM users WHERE id IS NULL</div>
+                <div class="sql-query-content" style="display: none;">None</div>
                 <div class="failures-content" style="display: none;">
-                    <table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th>id</th>
-      <th>name</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>NaN</td>
-      <td>Bob</td>
-    </tr>
-  </tbody>
-</table>
+                    
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row">
+            <td class="status pass">PASSED</td>
+            <td class="time">0.21s</td>
+            <td>
+                <div class="check-cell">
+                    <span>NotNull on df(amount)</span>
+
+
+                    
+
+                    
+
+                </div>
+            </td>
+            <td class="errors"></td>
+        </tr>
+        <tr class="detail-row">
+            <td colspan="4">
+                <div class="sql-query-content" style="display: none;">None</div>
+                <div class="failures-content" style="display: none;">
+                    
                 </div>
             </td>
         </tr>
@@ -677,7 +733,7 @@ SELECTdgdfg * FROM users WHERE id IS NULL
         
         <tr class="main-row">
             <td class="status pass">PASSED</td>
-            <td class="time">0.11s</td>
+            <td class="time">0.13s</td>
             <td>
                 <div class="check-cell">
                     <span>NotNull on df(amount)</span>
@@ -702,57 +758,7 @@ SELECTdgdfg * FROM users WHERE id IS NULL
         
         <tr class="main-row">
             <td class="status pass">PASSED</td>
-            <td class="time">0.11s</td>
-            <td>
-                <div class="check-cell">
-                    <span>NotNull on df(amount)</span>
-
-
-                    
-
-                    
-
-                </div>
-            </td>
-            <td class="errors"></td>
-        </tr>
-        <tr class="detail-row">
-            <td colspan="4">
-                <div class="sql-query-content" style="display: none;">None</div>
-                <div class="failures-content" style="display: none;">
-                    
-                </div>
-            </td>
-        </tr>
-        
-        <tr class="main-row">
-            <td class="status pass">PASSED</td>
-            <td class="time">0.12s</td>
-            <td>
-                <div class="check-cell">
-                    <span>NotNull on df(amount)</span>
-
-
-                    
-
-                    
-
-                </div>
-            </td>
-            <td class="errors"></td>
-        </tr>
-        <tr class="detail-row">
-            <td colspan="4">
-                <div class="sql-query-content" style="display: none;">None</div>
-                <div class="failures-content" style="display: none;">
-                    
-                </div>
-            </td>
-        </tr>
-        
-        <tr class="main-row">
-            <td class="status pass">PASSED</td>
-            <td class="time">0.24s</td>
+            <td class="time">0.14s</td>
             <td>
                 <div class="check-cell">
                     <span>NotNullAnd on df(amount, id)</span>
