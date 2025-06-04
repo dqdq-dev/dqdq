@@ -9,6 +9,10 @@ copyright: Maintained by <a href="https://github.com/dmschauer">dmschauer</a>.
 
 nav:
   - Home: index.md
+  - Getting Started:
+    - Installation: installation.md
+    - Dependencies: dependencies.md
+    - Catalogue: catalogue.md
   - Modules:
     - modules.md
   - Features:
@@ -16,8 +20,9 @@ nav:
     - features/check_sql.md
     - features/check_builtin.md
     - features/report.md
+  - Code Reference: reference.md
   - About: about.md
-  - Reference: reference.md
+
 
 plugins:
   - search
@@ -37,6 +42,8 @@ theme:
     - navigation.instant.prefetch
     - navigation.instant.progress
     - navigation.top
+    - navigation.path
+    - navigation.expand
   palette:
     - media: (prefers-color-scheme)
       toggle:

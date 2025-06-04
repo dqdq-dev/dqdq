@@ -1,0 +1,5 @@
+- Aufräumen
+- Benutzerdoku (siehe cuallee)
+- Unit Tests
+- E2E Tests
+- (in separatem Container: Vergleich anderer Libraries)
