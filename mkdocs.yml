@@ -1,7 +1,7 @@
-site_name: dqdq
+site_name: dqdq - Data Quality Testing
 repo_url: https://github.com/dmschauer/dqdq
 site_url: https://dmschauer.github.io/dqdq
-site_description: Data Quality Testing using SQL for Pandas, Polars and Pyspark dataframes
+site_description: Lightweight Data Quality Testing using SQL for Pandas, Polars and PySpark dataframes
 site_author: dmschauer
 edit_uri: edit/main/docs/
 repo_name: dmschauer/dqdq
@@ -10,29 +10,49 @@ copyright: Maintained by <a href="https://github.com/dmschauer">dmschauer</a>.
 nav:
   - Home: index.md
   - Getting Started:
-    - Installation: installation.md
-    - Dependencies: dependencies.md
-    - Catalogue: catalogue.md
-  - Modules:
-    - modules.md
-  - Features:
-    - features/report.md
-    - features/check_sql.md
-    - features/check_builtin.md
-    - features/report.md
-  - Code Reference: reference.md
-  - About: about.md
-
+    - Installation: getting-started/installation.md
+    - Quick Start: getting-started/quick-start.md
+    - Basic Concepts: getting-started/concepts.md
+  - User Guide:
+    - Checks Overview: user-guide/checks-overview.md
+    - SQL Checks: user-guide/sql-checks.md
+    - Built-in Checks: user-guide/builtin-checks.md
+    - Validation: user-guide/validation.md
+    - Results & Reporting: user-guide/results-reporting.md
+    - Multiple DataFrames: user-guide/multiple-dataframes.md
+  - Backends:
+    - Overview: backends/overview.md
+    - Pandas Backend: backends/pandas.md
+    - Polars Backend: backends/polars.md
+    - PySpark Backend: backends/pyspark.md
+    - Athena Backend: backends/athena.md
+  - Examples:
+    - Basic Usage: examples/basic-usage.md
+    - Advanced Patterns: examples/advanced-patterns.md
+    - Real-world Scenarios: examples/real-world.md
+  - API Reference:
+    - Checks: api/checks.md
+    - Validation: api/validation.md
+    - Results: api/results.md
+    - Backends: api/backends.md
+  - Contributing: contributing.md
 
 plugins:
   - search
   - mkdocstrings:
       handlers:
         python:
-          paths: ["src/dqdq"]
+          paths: ["src"]
+          options:
+            docstring_style: google
+            show_source: true
+            show_root_heading: true
+            show_root_toc_entry: true
+            merge_init_into_class: true
+
 theme:
-  logo: static/dqdq_logo_256.ico
-  favicon: static/dqdq_logo_256.ico
+  logo: img/dqdq_icon.png
+  favicon: img/dqdq_icon.png
   name: material
   features:
     - navigation.tabs
@@ -44,6 +64,12 @@ theme:
     - navigation.top
     - navigation.path
     - navigation.expand
+    - navigation.indexes
+    - content.code.copy
+    - content.code.annotate
+    - search.highlight
+    - search.share
+    - search.suggest
   palette:
     - media: (prefers-color-scheme)
       toggle:
@@ -67,7 +93,7 @@ theme:
     repo: fontawesome/brands/github
 
 extra_css:
-  - extra.css
+  - stylesheets/extra.css
 
 extra:
   social:
@@ -75,9 +101,32 @@ extra:
       link: https://github.com/dmschauer/dqdq
     - icon: fontawesome/brands/python
       link: https://pypi.org/project/dqdq
+  version:
+    provider: mike
 
 markdown_extensions:
   - toc:
       permalink: true
+      title: On this page
   - pymdownx.arithmatex:
       generic: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.details
+  - admonition
+  - attr_list
+  - md_in_html
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg

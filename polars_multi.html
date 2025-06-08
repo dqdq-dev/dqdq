@@ -290,7 +290,7 @@
 <body>
 <h1>Validation Report</h1>
 <div class="timestamp-info">
-    <p>Executed 8 checks (2025-06-01 23:54:08 UTC)</p>
+    <p>Executed 8 checks (2025-06-08 23:20:16 UTC)</p>
 </div>
 <div class="summary">
     <div class="progress-bar">
@@ -343,7 +343,7 @@
                 </div>
             </td>
             <td class="errors">Traceback (most recent call last):
-  File &#34;/workspace/src/dqdq/functional/backends/polars_backend.py&#34;, line 15, in _run_not_null
+  File &#34;/workspace/src/dqdq/backends/polars_backend.py&#34;, line 15, in _run_not_null
     df_result = df.filter(pl.col(column).is_null())
   File &#34;/workspace/.venv/lib/python3.13/site-packages/polars/dataframe/frame.py&#34;, line 5101, in filter
     return self.lazy().filter(*predicates, **constraints).collect(_eager=True)
@@ -370,7 +370,7 @@ DF [&#34;amount&#34;, &#34;id&#34;]; PROJECT */2 COLUMNS
         
         <tr class="main-row">
             <td class="status execution-error">EXECUTION_ERROR</td>
-            <td class="time">0.01s</td>
+            <td class="time">0.03s</td>
             <td>
                 <div class="check-cell">
                     <span>some syntax error check</span>
@@ -385,7 +385,7 @@ DF [&#34;amount&#34;, &#34;id&#34;]; PROJECT */2 COLUMNS
                 </div>
             </td>
             <td class="errors">Traceback (most recent call last):
-  File &#34;/workspace/src/dqdq/functional/backends/base_dataframe_backend.py&#34;, line 88, in _execute_sql
+  File &#34;/workspace/src/dqdq/backends/base_dataframe_backend.py&#34;, line 88, in _execute_sql
     df_result = conn.execute(query).pl()
                 ~~~~~~~~~~~~^^^^^^^
 duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECTdgdfg&#34;
@@ -402,7 +402,7 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
         
         <tr class="main-row">
             <td class="status error">FAILED (critical)</td>
-            <td class="time">0.09s</td>
+            <td class="time">0.11s</td>
             <td>
                 <div class="check-cell">
                     <span>Null ID Check</span>
@@ -482,7 +482,7 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
         
         <tr class="main-row">
             <td class="status pass">PASSED</td>
-            <td class="time">0.02s</td>
+            <td class="time">0.03s</td>
             <td>
                 <div class="check-cell">
                     <span>NotNull on orders(amount)</span>

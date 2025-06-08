@@ -63,7 +63,6 @@ dev = [
     "google-cloud-bigquery>=3.34.0",
     "snowflake>=1.5.1",
     "boto3>=1.38.18",
-    "boto3-stubs>=1.38.26",
 ]
 
 [build-system]

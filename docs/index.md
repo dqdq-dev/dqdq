@@ -1,51 +1,129 @@
-# Introduction
+# dqdq - Data Quality Testing
 
-Welcome to `cuallee` and thanks for using this amazing framework. None of this work could have been possible without the inspiration of `pydeequ`. So, thanks to the AWS folks for putting the research work together, and the references so that we could build on the shoulders of giants.
+<p align="center">
+    <img src="../img/dqdq_logo_banner.png" alt="dqdq Logo" style="max-width: 600px; width: 100%;">
+</p>
 
-This `pure-python` implementation of unit tests for your data, will help you define validations for your data using `3` concepts described below:
+<p align="center">
+    <em>Lightweight Data Quality Testing using SQL for Pandas, Polars and PySpark dataframes</em>
+</p>
 
+<p align="center">
+    <a href="https://pypi.org/project/dqdq" target="_blank">
+        <img src="https://img.shields.io/pypi/v/dqdq?color=%2334D058&label=pypi%20package" alt="Package version">
+    </a>
+    <a href="https://pypi.org/project/dqdq" target="_blank">
+        <img src="https://img.shields.io/pypi/pyversions/dqdq.svg?color=%2334D058" alt="Supported Python versions">
+    </a>
+    <a href="https://github.com/dmschauer/dqdq/actions" target="_blank">
+        <img src="https://github.com/dmschauer/dqdq/actions/workflows/main.yml/badge.svg?branch=main" alt="Test">
+    </a>
+    <a href="https://github.com/dmschauer/dqdq" target="_blank">
+        <img src="https://img.shields.io/github/license/dmschauer/dqdq" alt="License">
+    </a>
+</p>
 
-## Entities
+## What is dqdq?
 
-To better understand `cuallee` you will need to get familiar with the following 3 concepts: `Check`, `Rule` and `ComputeInstruction`.
+**dqdq** is a lightweight, flexible data quality testing library that works seamlessly across multiple DataFrame libraries. It provides a simple yet powerful API for defining and running data quality checks using SQL queries and built-in validation functions.
 
-| Entity      | Icon                                 | Description |
-| ----------- | :------------------------------------: | ----------- |
-| `Check` | :material-check-all:   | Use it to define a group of validations on a `dataframe` and report them as `WARNING` or `ERROR`. You can chain as many rules into a `check`, internally `cuallee` will make sure the same rule is not executed twice. |
-| `Rule` | :material-check: | A `rule` represents the _predicate_ you want to test on a `single` or `multiple` columns in a dataframe. A rule as a 4 attributes `method`: name of the predicate, `column`: the column in the dataframe, `value`: the value to compare against and `coverage`: the percentage of positive predicate necessary to set the status of the check to `PASS`.  |
-| `Control` | :material-gamepad: | Currently only supported in `pyspark` it allows to run pre-fabricated checks that target all columns in a dataframe. Controls help a user to run validation faster, without having to add individual rules for each column on a dataframe. For example `Control.completeness` creates a Check, and then adds `is_complete` rules to each column of the dataframe |
+## Key Features
 
-In principle, the only interface you need to be familiar with is the `Check` as it is through this `object` that you can chain your validations and then directly through the `validate` method, execute validations on any `DataFrame`.
+✅ **DataFrame Agnostic** - Works with Pandas, Polars, and PySpark  
+✅ **SQL-First Approach** - Write custom checks using familiar SQL syntax  
+✅ **Built-in Checks** - Common validations like null checks, uniqueness, etc.  
+✅ **Rich Reporting** - HTML reports, console output, and programmatic access  
+✅ **Multi-table Support** - Validate across multiple DataFrames with joins  
+✅ **Lightweight** - Minimal dependencies, easy to integrate  
 
-## Process
-`cuallee` is designed to rapidly develop quality rules for your data.<br/>The process consists in the following :material-numeric-4-circle-outline: steps:
-``` mermaid
-graph LR
+## Supported DataFrame Libraries
 
-  A[Create Check] -.-> B[Add Rules];
-  B[Add Rules] -.-> C[Load Data];
-  C[Load Data] -.-> D[Validate DataFrame];
+- **Pandas** - The most popular data analysis library
+- **Polars** - Fast DataFrame library with lazy evaluation
+- **PySpark** - Distributed computing with Apache Spark
 
+## Future Expansion
+
+- AWS Athena/Glue Data Catalogue
+- Snowflake
+- BigQuery
+- Azure Synapse
+- PostgreSQL
+- Trino
+- And more...
+
+## Quick Example
+
+```python
+import pandas as pd
+from dqdq import SQLCheck, validate
+
+# Your data
+df = pd.DataFrame({
+    "id": [1, 2, 3, None],
+    "amount": [100.0, 50.0, 200.0, 300.0]
+})
+
+# Define checks
+checks = [
+    SQLCheck(
+        name="No missing IDs",
+        query="SELECT * FROM df WHERE id IS NULL"
+    ),
+    SQLCheck(
+        name="No negative amounts", 
+        query="SELECT * FROM df WHERE amount < 0"
+    )
+]
+
+# Run validation
+results = validate(checks=checks, backend="pandas", df=df)
+
+# Check results
+print(results)  # ValidationResult(total=2, passed=1, failed=1, errors=0)
+print(results.all_passed())  # False
+
+# Generate report
+results.print_custom_report()
 ```
 
-1. __Create Check__: Consists in calling the `check = Check()` constructor to initiate a validation
-2. __Add_Rules__: consists in calling any of the rules available in the check, providing a `column` and when required a expected `value`. For example: `check.is_unique(id)`
-3. __Load Data__: Is the process of creating a dataframe normally by loading data from your data sources, by convention in the docs we refer to dataframes as `df`. <br/>For example in `pandas` :material-arrow-right-bold-circle: `df = pd.read_csv("data.csv")`
-4. __Validate DataFrame__: Consists in running `check.validate(df)`
+## Why dqdq?
 
-## History
+### Problems with Other Libraries
 
-Why did we create a software that offers functionality similar to `pydeequ`, `great-expectations`, and `soda-core`? While these tools are inspiring and have lowered the barrier for better data quality in the complex ecosystem of data platforms, they are primarily geared towards enterprise, collaborative, and licensed-supported software.
+- **Too complex** - Overly complicated setup and configuration
+- **Too restrictive** - Limited in what kinds of checks you can define
+- **Single-purpose** - Only work with one DataFrame library
+- **Poor reporting** - Limited options for understanding results
 
-Cuallee's operational model, from day one, aimed to be a transparent, reliable, and robust solution for large-scale data sources and team profiles. It focuses on portability and ease of use. Differing from the `low-code` movement that foster authoring data quality checks without coding experience or through configuration formats like YAML or proprietary meta-languages.
+### dqdq's Solution
 
-Cuallee championed the idea of maintaining a code-centric approach to quality definitions, focusing on areas where data defects are statistically more likely to appear. This includes the logistics of moving data and the transformation phase, where business logic is needed to process original sources. This approach aligns with the concept of safeguarding data through its life-cycle via unit tests, as originally proposed by the deequ framework.
+- **Super lightweight** - Minimal setup, just install and go
+- **Complete freedom** - Define any check you can write in SQL
+- **DataFrame agnostic** - Same API works across Pandas, Polars, PySpark
+- **Rich reporting** - Multiple output formats for different use cases
+- **Programmatic access** - Easy to integrate into data pipelines
 
-There were three main reasons for cuallee becoming a standalone solution rather than just a contribution to the pydeequ framework:
+## Core Philosophy
 
-- __Scala development__: Cuallee is written entirely in Python, which benefits from a larger development ecosystem, especially considering Python's dominance in the data ecosystem.
-- __Computation model__: The architecture of initializing a pydeequ session encountered friction during the implementation of quality rules, influencing memory footprint and requiring additional jar files for use in PySpark.
-- __Extensibility to other data structures__: Cuallee addresses the widely adopted workflow for data experimentation, where teams often start their journeys in `notebooks` or local environments before transitioning to packaged software releases, subject to more stringent criteria like vulnerability management, release management, quality control, telemetry, etc. Plus, the transition to `out-of-memory` frameworks like PySpark for distributed execution.
+!!! tip "The dqdq Convention"
+    **A check passes if the SQL query returns 0 rows.**
+    
+    If the query returns any rows, those rows represent the data quality issues found.
 
+This simple convention makes it intuitive to write checks - just write a query that finds the "bad" data!
 
-In summary, `cuallee` provides a Python-centric, transparent, and robust solution for data quality testing, particularly suited for teams operating in hybrid environments or undergoing technology migrations.
+## Getting Started
+
+Ready to improve your data quality? Check out our [Installation Guide](getting-started/installation.md) and [Quick Start](getting-started/quick-start.md) to get up and running in minutes.
+
+## Community & Support
+
+- 📖 **Documentation**: You're reading it!
+- 🐛 **Issues**: [GitHub Issues](https://github.com/dmschauer/dqdq/issues)
+- 💬 **Discussions**: [GitHub Discussions](https://github.com/dmschauer/dqdq/discussions)
+- 🔧 **Contributing**: [Contributing Guide](contributing.md)
+
+## License
+
+dqdq is released under the [MIT License](https://github.com/dmschauer/dqdq/blob/main/LICENSE).

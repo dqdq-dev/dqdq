@@ -1,9 +1,6 @@
-from dataclasses import dataclass
-from datetime import datetime
 from enum import Enum
-from typing import Any, Optional, Union
+from typing import Optional, Union
 
-import polars as pl
 import sqlparse
 
 
@@ -11,164 +8,143 @@ class SeverityLevel(str, Enum):
     WARNING = "WARNING"
     CRITICAL = "CRITICAL"
 
-
-class CheckResultStatus(Enum):
-    PASSED = "PASSED"
-    FAILED = "FAILED"
-    EXECUTION_ERROR = "EXECUTION_ERROR"
+    def __str__(self) -> str:
+        return self.value
 
 
-@dataclass()
 class BaseCheck:
-    name: Optional[str] = None
-    severity: SeverityLevel = SeverityLevel.CRITICAL
+    def __init__(self, name: Optional[str] = None, severity: Union[SeverityLevel, str] = SeverityLevel.CRITICAL):
+        if isinstance(severity, str):
+            severity = SeverityLevel[severity.upper()]
+        self.name = name
+        self.severity = severity
 
     @property
     def computed_name(self) -> str:
         return self.name or self.__class__.__name__
 
 
-@dataclass(kw_only=True)
-class SQLBasedCheck(BaseCheck):
+class TemplatedCheck(BaseCheck):
+    def __init__(
+        self, table: Optional[str] = None, name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL
+    ):
+        super().__init__(name, severity)
+        self.table = table
+
     @property
-    def compiled_query(self) -> str:
-        return ""
+    def computed_name(self) -> str:
+        return self.name or f"{self.__class__.__name__} on {self.table}"
+
+
+class SQLCheck(BaseCheck):
+    def __init__(self, query: str, name: Optional[str] = None, severity: SeverityLevel = SeverityLevel.CRITICAL):
+        super().__init__(name, severity)
+        self.query = query
 
     @property
     def formatted_query(self) -> str:
-        return str(sqlparse.format(self.compiled_query, reindent=True, keyword_case="upper"))
-
-
-@dataclass(kw_only=True)
-class SQLCheck(SQLBasedCheck):
-    query: str
-
-    @property
-    def compiled_query(self) -> str:
-        return self.query
-
-
-@dataclass(kw_only=True)
-class TemplatedCheck(BaseCheck):
-    table: Optional[str] = None
+        return str(sqlparse.format(self.query, reindent=True, keyword_case="upper"))
 
     @property
     def computed_name(self) -> str:
-        if self.name:
-            return self.name
-        elif self.table:
-            return f"{self.__class__.__name__} on {self.table}"
-        else:
-            return self.__class__.__name__
+        return self.name or self.__class__.__name__
 
 
-# CAUTION: Das nur zur Demo wie Nutzer Checks erweitern können
-# für interne Implementierung werden je Backend je Check separate Funtionen geschrieben
-@dataclass(kw_only=True)
-class BetweenCheck(SQLBasedCheck, TemplatedCheck):
-    lower_bound: int
-    upper_bound: int
-    column: str
-    table: str
-
-    @property
-    def compiled_query(self) -> str:
-        query = f"""SELECT *
-        FROM {self.table}
-        WHERE {self.column} BETWEEN {self.lower_bound} AND {self.upper_bound}"""
-        return query
-
-    @property
-    def computed_name(self) -> str:
-        return f"{self.__class__.__name__} on {self.table}({self.column}) between {self.lower_bound} AND {self.upper_bound}"
-
-
-# CAUTION: Das nur zur Demo wie Nutzer Checks erweitern können
-# für interne Implementierung werden je Backend je Check separate Funtionen geschrieben
-@dataclass(kw_only=True)
-class Uniqueness(SQLBasedCheck, TemplatedCheck):
-    columns: Union[str, list[str]]
-
-    @property
-    def compiled_query(self) -> str:
-        cols = [self.columns] if isinstance(self.columns, str) else self.columns
-        cols_sql = ", ".join(cols)
-        null_checks = " OR ".join([f"{col} IS NULL" for col in cols])
-        group_by = ", ".join(cols)
-
-        query = f"""
-        SELECT {cols_sql}, COUNT(*) as duplicate_count
-        FROM {self.table}
-        GROUP BY {group_by}
-        HAVING COUNT(*) > 1
-        """
-
-        if null_checks:
-            query = f"""
-            SELECT *
-            FROM ({query}) AS duplicates
-            WHERE NOT ({null_checks})
-            """
-        return query.strip()
-
-    @property
-    def computed_name(self) -> str:
-        cols = [self.columns] if isinstance(self.columns, str) else self.columns
-        col_str = ", ".join(cols)
-        return f"{self.__class__.__name__} on {self.table}({col_str})"
-
-
-@dataclass(kw_only=True)
-class TemplatedMultiCheck(BaseCheck):
-    tables: str
-
-
-@dataclass()
-class CheckResult:
-    check: BaseCheck
-    ts_execution_start: datetime
-    ts_execution_end: datetime
-    df_result: Optional[pl.DataFrame] = None
-    error_message: Optional[str] = None
-    details: Optional[str] = None
-
-    @property
-    def status(self) -> CheckResultStatus:
-        if self.error_message is not None:
-            return CheckResultStatus.EXECUTION_ERROR
-
-        if (self.df_result is not None) and (len(self.df_result) > 0):
-            return CheckResultStatus.FAILED
-
-        return CheckResultStatus.PASSED
-
-    @property
-    def execution_time(self) -> float:
-        return (self.ts_execution_end - self.ts_execution_start).total_seconds()
-
-    def __str__(self) -> str:
-        details = (
-            f"Found {len(self.df_result)} rows"
-            if self.df_result is not None and len(self.df_result) > 0
-            else "No rows found"
-        )
-        return f"{self.check.name}: {self.status.value} - {details} with these rows: {self.df_result}"
-
-    @property
-    def failed_rows(self) -> pl.DataFrame | None:
-        return self.df_result  # or whatever the real attr is
-
-
-@dataclass(kw_only=True)
 class NotNull(TemplatedCheck):
-    table: Union[str, Any]
-    columns: list[str]
+    def __init__(
+        self,
+        column: str,
+        table: Optional[str] = None,
+        name: Optional[str] = None,
+        severity: SeverityLevel = SeverityLevel.CRITICAL,
+    ):
+        super().__init__(table, name, severity)
+        self.column = column
 
     @property
     def computed_name(self) -> str:
-        source_name = self.table if isinstance(self.table, str) else "DataFrame"
-        return self.name or f"{self.__class__.__name__} on {source_name}({', '.join(self.columns)})"
+        return self.name or f"{self.__class__.__name__} on {self.table}({self.column})"
 
 
-def check_sql(query: str, name: Optional[str]) -> SQLCheck:
-    return SQLCheck(query=query, name=name)
+class NotNullAnd(TemplatedCheck):
+    def __init__(
+        self,
+        columns: list[str],
+        table: Optional[str] = None,
+        name: Optional[str] = None,
+        severity: SeverityLevel = SeverityLevel.CRITICAL,
+    ):
+        super().__init__(table, name, severity)
+        self.columns = columns
+
+    @property
+    def computed_name(self) -> str:
+        return self.name or f"{self.__class__.__name__} on {self.table}({', '.join(self.columns)})"
+
+
+class NotNullOr(TemplatedCheck):
+    def __init__(
+        self,
+        columns: list[str],
+        table: Optional[str] = None,
+        name: Optional[str] = None,
+        severity: SeverityLevel = SeverityLevel.CRITICAL,
+    ):
+        super().__init__(table, name, severity)
+        self.columns = columns
+
+    @property
+    def computed_name(self) -> str:
+        return self.name or f"{self.__class__.__name__} on {self.table}({', '.join(self.columns)})"
+
+
+class Unique(TemplatedCheck):
+    def __init__(
+        self,
+        column: Optional[str] = None,
+        columns: Optional[list[str]] = None,
+        table: Optional[str] = None,
+        name: Optional[str] = None,
+        severity: SeverityLevel = SeverityLevel.CRITICAL,
+    ):
+        super().__init__(table, name, severity)
+
+        if (column is None) == (columns is None):
+            raise ValueError("Exactly one of 'column' or 'columns' must be provided, not both or neither.")
+
+        self.columns = [column] if column else columns
+
+    @property
+    def computed_name(self) -> str:
+        return self.name or f"{self.__class__.__name__} on {self.table}({', '.join(self.columns)})"
+
+
+class UniqueAll(TemplatedCheck):
+    def __init__(
+        self,
+        table: Optional[str] = None,
+        name: Optional[str] = None,
+        severity: SeverityLevel = SeverityLevel.CRITICAL,
+    ):
+        super().__init__(table, name, severity)
+
+    @property
+    def computed_name(self) -> str:
+        return self.name or f"{self.__class__.__name__} on {self.table}(all columns)"
+
+
+class UniqueAllExcept(TemplatedCheck):
+    def __init__(
+        self,
+        exclude_columns: list[str],
+        table: Optional[str] = None,
+        name: Optional[str] = None,
+        severity: SeverityLevel = SeverityLevel.CRITICAL,
+    ):
+        super().__init__(table, name, severity)
+        self.exclude_columns = exclude_columns
+
+    @property
+    def computed_name(self) -> str:
+        excluded = ", ".join(self.exclude_columns)
+        return self.name or f"{self.__class__.__name__} on {self.table}(excluding: {excluded})"
