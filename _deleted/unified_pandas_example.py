@@ -13,13 +13,11 @@ This example demonstrates all available features of the DQDQ library using the P
 """
 
 import pandas as pd
-from dqdq.checks import (
-    NotNull, SQLCheck, Unique, UniqueAll, UniqueAllExcept, 
-    NotNullAnd, NotNullOr, SeverityLevel
-)
-from dqdq.validate import validate
+
+from dqdq.checks import NotNull, NotNullAnd, NotNullOr, SeverityLevel, SQLCheck, Unique, UniqueAll, UniqueAllExcept
 from dqdq.reporting import generate_html_report
 from dqdq.results import ReportConfig
+from dqdq.validate import validate
 
 # =============================================================================
 # Sample Data Setup
@@ -31,7 +29,7 @@ df_users = pd.DataFrame({
     "name": ["Alice", "Bob", None, "David", "Eve"],
     "email": ["alice@test.com", "bob@test.com", "charlie@test.com", None, "eve@test.com"],
     "age": [25, 30, None, 35, 28],
-    "department": ["Engineering", "Sales", "Engineering", "Marketing", None]
+    "department": ["Engineering", "Sales", "Engineering", "Marketing", None],
 })
 
 df_orders = pd.DataFrame({
@@ -39,7 +37,7 @@ df_orders = pd.DataFrame({
     "user_id": [1, None, 3, 3, 5, 1],  # Duplicate user_ids for testing
     "amount": [100.0, 200.0, 300.0, 300.0, 150.0, None],  # Duplicate amounts and null
     "product": ["Laptop", "Mouse", "Keyboard", "Keyboard", "Monitor", "Laptop"],
-    "order_date": ["2024-01-01", "2024-01-02", None, "2024-01-04", "2024-01-05", "2024-01-06"]
+    "order_date": ["2024-01-01", "2024-01-02", None, "2024-01-04", "2024-01-05", "2024-01-06"],
 })
 
 df_products = pd.DataFrame({
@@ -47,7 +45,7 @@ df_products = pd.DataFrame({
     "product_name": ["Laptop", "Mouse", "Keyboard", "Monitor", "Tablet"],
     "price": [999.99, 25.99, 75.50, 299.99, None],
     "category": ["Electronics", "Accessories", "Accessories", "Electronics", "Electronics"],
-    "in_stock": [True, True, False, True, None]
+    "in_stock": [True, True, False, True, None],
 })
 
 # =============================================================================
@@ -59,11 +57,7 @@ print("MULTI-DATAFRAME VALIDATION EXAMPLES")
 print("=" * 80)
 
 # Setup multiple DataFrames
-dfs_multi = {
-    "users": df_users,
-    "orders": df_orders,
-    "products": df_products
-}
+dfs_multi = {"users": df_users, "orders": df_orders, "products": df_products}
 
 # Comprehensive check suite covering all check types and severities
 checks_multi = [
@@ -73,49 +67,84 @@ checks_multi = [
     NotNull(table="orders", column="order_id", name="Orders must have ID", severity=SeverityLevel.CRITICAL),
     NotNull(table="orders", column="amount", name="Orders must have amount", severity=SeverityLevel.WARNING),
     NotNull(table="products", column="product_id", name="Products must have ID", severity=SeverityLevel.CRITICAL),
-    
     # NotNullAnd checks (ALL columns must be non-null)
-    NotNullAnd(table="users", columns=["user_id", "name"], name="Users need ID and name", severity=SeverityLevel.CRITICAL),
-    NotNullAnd(table="orders", columns=["order_id", "user_id", "amount"], name="Complete order info required", severity=SeverityLevel.WARNING),
-    
+    NotNullAnd(
+        table="users", columns=["user_id", "name"], name="Users need ID and name", severity=SeverityLevel.CRITICAL
+    ),
+    NotNullAnd(
+        table="orders",
+        columns=["order_id", "user_id", "amount"],
+        name="Complete order info required",
+        severity=SeverityLevel.WARNING,
+    ),
     # NotNullOr checks (AT LEAST ONE column must be non-null)
-    NotNullOr(table="users", columns=["email", "department"], name="Users need email or department", severity=SeverityLevel.WARNING),
-    NotNullOr(table="products", columns=["price", "in_stock"], name="Products need price or stock info", severity=SeverityLevel.WARNING),
-    
+    NotNullOr(
+        table="users",
+        columns=["email", "department"],
+        name="Users need email or department",
+        severity=SeverityLevel.WARNING,
+    ),
+    NotNullOr(
+        table="products",
+        columns=["price", "in_stock"],
+        name="Products need price or stock info",
+        severity=SeverityLevel.WARNING,
+    ),
     # Unique checks (single column)
     Unique(table="users", column="user_id", name="User IDs must be unique", severity=SeverityLevel.CRITICAL),
     Unique(table="orders", column="order_id", name="Order IDs must be unique", severity=SeverityLevel.CRITICAL),
     Unique(table="products", column="product_id", name="Product IDs must be unique", severity=SeverityLevel.CRITICAL),
-    
     # Unique checks (multiple columns)
-    Unique(table="orders", columns=["user_id", "product"], name="User-Product combinations should be unique", severity=SeverityLevel.WARNING),
-    Unique(table="orders", columns=["amount", "order_date"], name="Amount-Date combinations should be unique", severity=SeverityLevel.WARNING),
-    
+    Unique(
+        table="orders",
+        columns=["user_id", "product"],
+        name="User-Product combinations should be unique",
+        severity=SeverityLevel.WARNING,
+    ),
+    Unique(
+        table="orders",
+        columns=["amount", "order_date"],
+        name="Amount-Date combinations should be unique",
+        severity=SeverityLevel.WARNING,
+    ),
     # UniqueAll checks (all columns must be unique together)
     UniqueAll(table="users", name="Complete user records must be unique", severity=SeverityLevel.WARNING),
     UniqueAll(table="products", name="Complete product records must be unique", severity=SeverityLevel.CRITICAL),
-    
     # UniqueAllExcept checks (all columns except specified ones must be unique)
-    UniqueAllExcept(table="orders", exclude_columns=["order_id"], name="Orders unique except ID", severity=SeverityLevel.WARNING),
-    UniqueAllExcept(table="users", exclude_columns=["user_id", "age"], name="Users unique except ID and age", severity=SeverityLevel.WARNING),
-    
+    UniqueAllExcept(
+        table="orders", exclude_columns=["order_id"], name="Orders unique except ID", severity=SeverityLevel.WARNING
+    ),
+    UniqueAllExcept(
+        table="users",
+        exclude_columns=["user_id", "age"],
+        name="Users unique except ID and age",
+        severity=SeverityLevel.WARNING,
+    ),
     # SQL checks with different severities and purposes
-    SQLCheck("SELECT * FROM users WHERE user_id IS NULL", name="Find users without ID", severity=SeverityLevel.CRITICAL),
-    SQLCheck("SELECT * FROM orders WHERE amount < 0", name="Find negative order amounts", severity=SeverityLevel.CRITICAL),
+    SQLCheck(
+        "SELECT * FROM users WHERE user_id IS NULL", name="Find users without ID", severity=SeverityLevel.CRITICAL
+    ),
+    SQLCheck(
+        "SELECT * FROM orders WHERE amount < 0", name="Find negative order amounts", severity=SeverityLevel.CRITICAL
+    ),
     SQLCheck("SELECT * FROM users WHERE age > 100", name="Find unrealistic ages", severity=SeverityLevel.WARNING),
-    SQLCheck("SELECT * FROM products WHERE price > 1000", name="Find expensive products", severity=SeverityLevel.WARNING),
-    
+    SQLCheck(
+        "SELECT * FROM products WHERE price > 1000", name="Find expensive products", severity=SeverityLevel.WARNING
+    ),
     # Intentional syntax error for testing error handling
     SQLCheck("SELECT * FROMM users WHERE user_id IS NULL", name="Syntax error test", severity=SeverityLevel.WARNING),
-    
     # Complex SQL checks
-    SQLCheck("""
+    SQLCheck(
+        """
         SELECT u.user_id, u.name, COUNT(o.order_id) as order_count
         FROM users u
         LEFT JOIN orders o ON u.user_id = o.user_id
         GROUP BY u.user_id, u.name
         HAVING COUNT(o.order_id) = 0
-    """, name="Users without orders", severity=SeverityLevel.WARNING),
+    """,
+        name="Users without orders",
+        severity=SeverityLevel.WARNING,
+    ),
 ]
 
 # Run validation
@@ -161,7 +190,7 @@ custom_config = ReportConfig(
     show_details=True,
     show_execution_times=True,
     max_sample_rows=5,
-    use_emojis=True
+    use_emojis=True,
 )
 print(results_multi.custom_report(custom_config))
 
@@ -181,10 +210,7 @@ results_multi.print_report()
 
 print("\n12. Rich Custom Report:")
 results_multi.print_custom_report(
-    title="Comprehensive Validation Results",
-    show_details=True,
-    show_execution_times=True,
-    timezone="UTC"
+    title="Comprehensive Validation Results", show_details=True, show_execution_times=True, timezone="UTC"
 )
 
 print("\n13. Rich Quick Summary:")
@@ -199,9 +225,7 @@ print("HTML REPORT GENERATION")
 print("=" * 60)
 
 html_report_multi = generate_html_report(
-    results_multi, 
-    max_rows=10, 
-    title="Comprehensive Multi-DataFrame Validation Report"
+    results_multi, max_rows=10, title="Comprehensive Multi-DataFrame Validation Report"
 )
 
 with open("dqdq_examples/pandas_multi_comprehensive.html", "w") as f:
@@ -222,24 +246,25 @@ checks_single = [
     NotNull(column="user_id", name="User ID required", severity=SeverityLevel.CRITICAL),
     NotNull(column="name", name="Name required", severity=SeverityLevel.WARNING),
     NotNull(column="email", name="Email required", severity=SeverityLevel.WARNING),
-    
     # NotNullAnd and NotNullOr
     NotNullAnd(columns=["user_id", "name"], name="ID and name both required", severity=SeverityLevel.CRITICAL),
     NotNullOr(columns=["email", "department"], name="Email or department required", severity=SeverityLevel.WARNING),
-    
     # Unique checks
     Unique(column="user_id", name="Unique user IDs", severity=SeverityLevel.CRITICAL),
     Unique(columns=["name", "email"], name="Unique name-email combinations", severity=SeverityLevel.WARNING),
-    
     # UniqueAll and UniqueAllExcept
     UniqueAll(name="All user records unique", severity=SeverityLevel.WARNING),
     UniqueAllExcept(exclude_columns=["age"], name="Users unique except age", severity=SeverityLevel.WARNING),
-    
     # SQL checks (using default table name 'df_default')
-    SQLCheck("SELECT * FROM df_default WHERE user_id IS NULL", name="Users without ID", severity=SeverityLevel.CRITICAL),
+    SQLCheck(
+        "SELECT * FROM df_default WHERE user_id IS NULL", name="Users without ID", severity=SeverityLevel.CRITICAL
+    ),
     SQLCheck("SELECT * FROM df_default WHERE age < 18", name="Underage users", severity=SeverityLevel.WARNING),
-    SQLCheck("SELECT * FROM df_default WHERE email NOT LIKE '%@%'", name="Invalid email format", severity=SeverityLevel.WARNING),
-    
+    SQLCheck(
+        "SELECT * FROM df_default WHERE email NOT LIKE '%@%'",
+        name="Invalid email format",
+        severity=SeverityLevel.WARNING,
+    ),
     # Error handling test
     SQLCheck("INVALID SQL SYNTAX HERE", name="SQL syntax error test", severity=SeverityLevel.WARNING),
 ]
@@ -258,16 +283,12 @@ print(results_single)
 
 print("\n2. Rich Report for Single DataFrame:")
 results_single.print_custom_report(
-    title="Single DataFrame Validation - Users Table",
-    show_details=True,
-    show_execution_times=True
+    title="Single DataFrame Validation - Users Table", show_details=True, show_execution_times=True
 )
 
 # Generate HTML report for single DataFrame
 html_report_single = generate_html_report(
-    results_single,
-    max_rows=5,
-    title="Single DataFrame Validation Report - Users"
+    results_single, max_rows=5, title="Single DataFrame Validation Report - Users"
 )
 
 with open("dqdq_examples/pandas_single_comprehensive.html", "w") as f:
@@ -286,7 +307,7 @@ print("=" * 80)
 df_empty = pd.DataFrame(columns=["id", "name", "value"])
 checks_empty = [
     NotNull(column="id", name="ID check on empty DataFrame"),
-    SQLCheck("SELECT * FROM df_default WHERE id IS NULL", name="SQL on empty DataFrame")
+    SQLCheck("SELECT * FROM df_default WHERE id IS NULL", name="SQL on empty DataFrame"),
 ]
 
 print("\n1. Validation on Empty DataFrame:")
@@ -294,16 +315,12 @@ results_empty = validate(checks=checks_empty, backend="pandas", df=df_empty)
 print(results_empty.report("summary"))
 
 # Test with all-null column
-df_nulls = pd.DataFrame({
-    "id": [1, 2, 3],
-    "all_null": [None, None, None],
-    "some_null": [1, None, 3]
-})
+df_nulls = pd.DataFrame({"id": [1, 2, 3], "all_null": [None, None, None], "some_null": [1, None, 3]})
 
 checks_nulls = [
     NotNull(column="all_null", name="Check all-null column"),
     NotNull(column="some_null", name="Check partially-null column"),
-    Unique(column="all_null", name="Unique check on all-null column")
+    Unique(column="all_null", name="Unique check on all-null column"),
 ]
 
 print("\n2. Validation with Null Columns:")
@@ -325,7 +342,7 @@ large_df = pd.DataFrame({
     "id": range(10000),
     "value": np.random.randn(10000),
     "category": np.random.choice(["A", "B", "C"], 10000),
-    "flag": np.random.choice([True, False, None], 10000)
+    "flag": np.random.choice([True, False, None], 10000),
 })
 
 # Add some nulls randomly
@@ -344,11 +361,7 @@ print("\nRunning performance test on 10,000 rows...")
 results_performance = validate(checks=performance_checks, backend="pandas", df=large_df)
 
 # Show execution times
-results_performance.print_custom_report(
-    title="Performance Test Results",
-    show_execution_times=True,
-    show_details=False
-)
+results_performance.print_custom_report(title="Performance Test Results", show_execution_times=True, show_details=False)
 
 # =============================================================================
 # Summary and Statistics
@@ -357,6 +370,7 @@ results_performance.print_custom_report(
 print("\n" + "=" * 80)
 print("VALIDATION SUMMARY AND STATISTICS")
 print("=" * 80)
+
 
 def print_validation_stats(results, title):
     print(f"\n{title}:")
@@ -370,6 +384,7 @@ def print_validation_stats(results, title):
     print(f"  Any errors: {results.any_errors()}")
     print(f"  Any warnings: {results.any_warnings()}")
     print(f"  Any critical: {results.any_critical()}")
+
 
 print_validation_stats(results_multi, "Multi-DataFrame Validation")
 print_validation_stats(results_single, "Single DataFrame Validation")

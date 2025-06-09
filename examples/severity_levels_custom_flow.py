@@ -22,7 +22,7 @@ def process_data_with_quality_checks(df):
     checks = [
         # High severity: Null values in critical columns
         NotNullCheck(column='id', severity='high'),
-        
+
         # Medium severity: Age range validation
         RangeCheck(column='age', min_value=18, max_value=65, severity='medium')
     ]
@@ -42,17 +42,17 @@ def process_data_with_quality_checks(df):
         if severity_summary['high']:
             print("High severity issues detected. Stopping data processing.")
             return None
-        
+
         if severity_summary['medium']:
             print("Medium severity issues detected. Proceeding with caution.")
             # Optional: Log or alert about medium severity issues
-        
+
         # If no critical issues, proceed with data processing
         return df.filter(pl.col('age').is_between(18, 65))
 
     # Process data based on quality checks
     processed_df = handle_data_quality(df, results)
-    
+
     return processed_df, results
 
 def main():

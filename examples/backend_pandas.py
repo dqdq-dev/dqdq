@@ -1,7 +1,7 @@
 """
 Pandas Backend Example
 
-Demonstrates how to create a Pandas DataFrame and perform 
+Demonstrates how to create a Pandas DataFrame and perform
 data quality checks using the Pandas backend.
 """
 

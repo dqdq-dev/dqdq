@@ -1,7 +1,7 @@
 """
 Polars Backend Example
 
-Demonstrates how to create a Polars DataFrame and perform 
+Demonstrates how to create a Polars DataFrame and perform
 data quality checks using the Polars backend.
 """
 

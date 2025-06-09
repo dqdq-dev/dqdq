@@ -1,7 +1,7 @@
 """
 PySpark Backend Example
 
-Demonstrates how to create a PySpark DataFrame and perform 
+Demonstrates how to create a PySpark DataFrame and perform
 data quality checks using the PySpark backend.
 """
 

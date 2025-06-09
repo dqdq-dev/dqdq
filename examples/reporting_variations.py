@@ -32,7 +32,7 @@ def main():
     results = [backend.validate(df, check) for check in checks]
 
     # Generate different report formats
-    
+
     # 1. Console Report (default)
     print("Console Report:")
     for result in results:

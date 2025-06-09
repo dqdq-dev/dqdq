@@ -17,11 +17,12 @@ so it has a different usage pattern compared to DataFrame backends.
 """
 
 import boto3
-from dqdq.checks import NotNull, SQLCheck, SeverityLevel
-from dqdq.validate import validate
+
+from dqdq.checks import NotNull, SeverityLevel, SQLCheck
 from dqdq.reporting import generate_html_report
 from dqdq.results import ReportConfig
 from dqdq.utils.aws import write_failed_check_results_to_s3
+from dqdq.validate import validate
 
 # =============================================================================
 # AWS Configuration and Setup
@@ -82,7 +83,7 @@ CREATE EXTERNAL TABLE users (
 STORED AS PARQUET
 LOCATION 's3://your-bucket/users/'
 
--- Orders table  
+-- Orders table
 CREATE EXTERNAL TABLE orders (
     order_id bigint,
     user_id bigint,
@@ -120,10 +121,10 @@ print("=" * 80)
 
 # Define table names (modify these to match your actual tables)
 USERS_TABLE = "users"
-ORDERS_TABLE = "orders" 
+ORDERS_TABLE = "orders"
 PRODUCTS_TABLE = "products"
 
-print(f"Target tables:")
+print("Target tables:")
 print(f"- {USERS_TABLE}")
 print(f"- {ORDERS_TABLE}")
 print(f"- {PRODUCTS_TABLE}")
@@ -145,98 +146,126 @@ comprehensive_checks = [
     NotNull(table=ORDERS_TABLE, column="order_id", name="Orders must have ID", severity=SeverityLevel.CRITICAL),
     NotNull(table=ORDERS_TABLE, column="amount", name="Orders must have amount", severity=SeverityLevel.WARNING),
     NotNull(table=PRODUCTS_TABLE, column="product_id", name="Products must have ID", severity=SeverityLevel.CRITICAL),
-    
     # Basic SQL checks for data quality
-    SQLCheck(f"SELECT * FROM {USERS_TABLE} WHERE user_id IS NULL", 
-             name="Find users without ID", severity=SeverityLevel.CRITICAL),
-    
-    SQLCheck(f"SELECT * FROM {ORDERS_TABLE} WHERE amount < 0", 
-             name="Find negative order amounts", severity=SeverityLevel.CRITICAL),
-    
-    SQLCheck(f"SELECT * FROM {USERS_TABLE} WHERE age > 150", 
-             name="Find unrealistic ages", severity=SeverityLevel.WARNING),
-    
-    SQLCheck(f"SELECT * FROM {PRODUCTS_TABLE} WHERE price < 0", 
-             name="Find negative prices", severity=SeverityLevel.CRITICAL),
-    
+    SQLCheck(
+        f"SELECT * FROM {USERS_TABLE} WHERE user_id IS NULL",
+        name="Find users without ID",
+        severity=SeverityLevel.CRITICAL,
+    ),
+    SQLCheck(
+        f"SELECT * FROM {ORDERS_TABLE} WHERE amount < 0",
+        name="Find negative order amounts",
+        severity=SeverityLevel.CRITICAL,
+    ),
+    SQLCheck(
+        f"SELECT * FROM {USERS_TABLE} WHERE age > 150", name="Find unrealistic ages", severity=SeverityLevel.WARNING
+    ),
+    SQLCheck(
+        f"SELECT * FROM {PRODUCTS_TABLE} WHERE price < 0", name="Find negative prices", severity=SeverityLevel.CRITICAL
+    ),
     # Data consistency checks
-    SQLCheck(f"""
+    SQLCheck(
+        f"""
         SELECT o.user_id, COUNT(*) as order_count
         FROM {ORDERS_TABLE} o
         LEFT JOIN {USERS_TABLE} u ON o.user_id = u.user_id
         WHERE u.user_id IS NULL AND o.user_id IS NOT NULL
         GROUP BY o.user_id
-    """, name="Orders with non-existent users", severity=SeverityLevel.CRITICAL),
-    
+    """,
+        name="Orders with non-existent users",
+        severity=SeverityLevel.CRITICAL,
+    ),
     # Business rule validations
-    SQLCheck(f"""
-        SELECT * FROM {USERS_TABLE} 
-        WHERE email IS NOT NULL 
+    SQLCheck(
+        f"""
+        SELECT * FROM {USERS_TABLE}
+        WHERE email IS NOT NULL
         AND email NOT LIKE '%@%.%'
-    """, name="Invalid email formats", severity=SeverityLevel.WARNING),
-    
-    SQLCheck(f"""
+    """,
+        name="Invalid email formats",
+        severity=SeverityLevel.WARNING,
+    ),
+    SQLCheck(
+        f"""
         SELECT user_id, COUNT(*) as duplicate_count
         FROM {USERS_TABLE}
         WHERE user_id IS NOT NULL
         GROUP BY user_id
         HAVING COUNT(*) > 1
-    """, name="Duplicate user IDs", severity=SeverityLevel.CRITICAL),
-    
-    SQLCheck(f"""
+    """,
+        name="Duplicate user IDs",
+        severity=SeverityLevel.CRITICAL,
+    ),
+    SQLCheck(
+        f"""
         SELECT order_id, COUNT(*) as duplicate_count
         FROM {ORDERS_TABLE}
         WHERE order_id IS NOT NULL
         GROUP BY order_id
         HAVING COUNT(*) > 1
-    """, name="Duplicate order IDs", severity=SeverityLevel.CRITICAL),
-    
+    """,
+        name="Duplicate order IDs",
+        severity=SeverityLevel.CRITICAL,
+    ),
     # Advanced analytics checks
-    SQLCheck(f"""
+    SQLCheck(
+        f"""
         SELECT department, COUNT(*) as user_count,
                AVG(age) as avg_age
         FROM {USERS_TABLE}
         WHERE department IS NOT NULL AND age IS NOT NULL
         GROUP BY department
         HAVING COUNT(*) < 2
-    """, name="Departments with too few users", severity=SeverityLevel.WARNING),
-    
-    SQLCheck(f"""
+    """,
+        name="Departments with too few users",
+        severity=SeverityLevel.WARNING,
+    ),
+    SQLCheck(
+        f"""
         SELECT u.user_id, u.name, COUNT(o.order_id) as order_count
         FROM {USERS_TABLE} u
         LEFT JOIN {ORDERS_TABLE} o ON u.user_id = o.user_id
         GROUP BY u.user_id, u.name
         HAVING COUNT(o.order_id) = 0
-    """, name="Users without any orders", severity=SeverityLevel.WARNING),
-    
+    """,
+        name="Users without any orders",
+        severity=SeverityLevel.WARNING,
+    ),
     # Statistical outlier detection
-    SQLCheck(f"""
+    SQLCheck(
+        f"""
         WITH order_stats AS (
             SELECT AVG(amount) as avg_amount,
                    STDDEV(amount) as stddev_amount
             FROM {ORDERS_TABLE}
             WHERE amount IS NOT NULL
         )
-        SELECT o.*, 
+        SELECT o.*,
                (o.amount - s.avg_amount) / s.stddev_amount as z_score
         FROM {ORDERS_TABLE} o
         CROSS JOIN order_stats s
         WHERE ABS((o.amount - s.avg_amount) / s.stddev_amount) > 3
-    """, name="Statistical outliers in order amounts", severity=SeverityLevel.WARNING),
-    
+    """,
+        name="Statistical outliers in order amounts",
+        severity=SeverityLevel.WARNING,
+    ),
     # Time-based validations (if you have date columns)
-    SQLCheck(f"""
+    SQLCheck(
+        f"""
         SELECT * FROM {ORDERS_TABLE}
         WHERE order_date IS NOT NULL
         AND TRY_CAST(order_date AS DATE) IS NULL
-    """, name="Invalid date formats", severity=SeverityLevel.WARNING),
-    
+    """,
+        name="Invalid date formats",
+        severity=SeverityLevel.WARNING,
+    ),
     # Intentional syntax error for testing error handling
-    SQLCheck("SELECT * FROMM invalid_table WHERE column IS NULL", 
-             name="Syntax error test", severity=SeverityLevel.WARNING),
-    
+    SQLCheck(
+        "SELECT * FROMM invalid_table WHERE column IS NULL", name="Syntax error test", severity=SeverityLevel.WARNING
+    ),
     # Complex aggregation with window functions
-    SQLCheck(f"""
+    SQLCheck(
+        f"""
         WITH ranked_orders AS (
             SELECT *,
                    ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY amount DESC) as rn
@@ -244,7 +273,10 @@ comprehensive_checks = [
             WHERE user_id IS NOT NULL AND amount IS NOT NULL
         )
         SELECT * FROM ranked_orders WHERE rn = 1 AND amount > 1000
-    """, name="Highest order per user over $1000", severity=SeverityLevel.WARNING),
+    """,
+        name="Highest order per user over $1000",
+        severity=SeverityLevel.WARNING,
+    ),
 ]
 
 # =============================================================================
@@ -264,14 +296,10 @@ try:
     results = validate(
         checks=comprehensive_checks,
         backend="athena",
-        backend_options={
-            "session": boto3_session,
-            "database": ATHENA_DATABASE,
-            "workgroup": ATHENA_WORKGROUP
-        }
+        backend_options={"session": boto3_session, "database": ATHENA_DATABASE, "workgroup": ATHENA_WORKGROUP},
     )
     print("✓ Validation completed successfully")
-    
+
 except Exception as e:
     print(f"❌ Validation failed: {e}")
     print("This might be due to:")
@@ -279,14 +307,16 @@ except Exception as e:
     print("- Non-existent database or tables")
     print("- Insufficient permissions")
     print("- Network connectivity issues")
-    
+
     # Create a mock result for demonstration purposes
     print("\nCreating mock results for demonstration...")
-    from dqdq.results import ValidationResult
-    from dqdq.check_result import CheckResult, CheckResultStatus
     from datetime import datetime
+
     import polars as pl
-    
+
+    from dqdq.check_result import CheckResult, CheckResultStatus
+    from dqdq.results import ValidationResult
+
     mock_results = []
     for i, check in enumerate(comprehensive_checks[:5]):  # Just first 5 for demo
         if i % 3 == 0:  # Some pass
@@ -301,16 +331,18 @@ except Exception as e:
             status = CheckResultStatus.EXECUTION_ERROR
             df_result = None
             error_msg = "Mock error for demonstration"
-            
-        mock_results.append(CheckResult(
-            check=check,
-            ts_execution_start=datetime.now(),
-            ts_execution_end=datetime.now(),
-            df_result=df_result,
-            error_message=error_msg,
-            details=None
-        ))
-    
+
+        mock_results.append(
+            CheckResult(
+                check=check,
+                ts_execution_start=datetime.now(),
+                ts_execution_end=datetime.now(),
+                df_result=df_result,
+                error_message=error_msg,
+                details=None,
+            )
+        )
+
     results = ValidationResult(mock_results)
     print("✓ Mock results created for demonstration")
 
@@ -353,7 +385,7 @@ custom_config = ReportConfig(
     show_details=True,
     show_execution_times=True,
     max_sample_rows=10,
-    use_emojis=True
+    use_emojis=True,
 )
 print(results.custom_report(custom_config))
 
@@ -376,7 +408,7 @@ results.print_custom_report(
     title="Comprehensive Validation Results - Athena Backend",
     show_details=True,
     show_execution_times=True,
-    timezone="UTC"
+    timezone="UTC",
 )
 
 print("\n13. Rich Quick Summary:")
@@ -393,11 +425,7 @@ print("\n" + "=" * 60)
 print("HTML REPORT GENERATION")
 print("=" * 60)
 
-html_report = generate_html_report(
-    results, 
-    max_rows=15, 
-    title="Comprehensive Athena Validation Report"
-)
+html_report = generate_html_report(results, max_rows=15, title="Comprehensive Athena Validation Report")
 
 with open("dqdq_examples/athena_comprehensive.html", "w") as f:
     f.write(html_report)
@@ -416,14 +444,10 @@ if results.any_failed_or_errors():
     try:
         s3_prefix = f"s3://{S3_RESULTS_BUCKET}/dqdq-results/"
         print(f"Writing failed check results to S3: {s3_prefix}")
-        
-        write_failed_check_results_to_s3(
-            results=results,
-            s3_prefix=s3_prefix,
-            session=boto3_session
-        )
+
+        write_failed_check_results_to_s3(results=results, s3_prefix=s3_prefix, session=boto3_session)
         print("✓ Failed check results written to S3 successfully")
-        
+
     except Exception as e:
         print(f"❌ Failed to write to S3: {e}")
         print("This might be due to:")
@@ -483,13 +507,13 @@ advanced_patterns = [
         "name": "Data Freshness Check",
         "description": "Ensure data is updated within expected timeframes",
         "sql": f"""
-            SELECT table_name, 
+            SELECT table_name,
                    last_updated,
                    CURRENT_TIMESTAMP - last_updated as hours_since_update
-            FROM information_schema.tables 
+            FROM information_schema.tables
             WHERE table_schema = '{ATHENA_DATABASE}'
             AND CURRENT_TIMESTAMP - last_updated > INTERVAL '24' HOUR
-        """
+        """,
     },
     {
         "name": "Schema Drift Detection",
@@ -500,7 +524,7 @@ advanced_patterns = [
             WHERE table_schema = '{ATHENA_DATABASE}'
             AND table_name IN ('{USERS_TABLE}', '{ORDERS_TABLE}', '{PRODUCTS_TABLE}')
             ORDER BY table_name, ordinal_position
-        """
+        """,
     },
     {
         "name": "Data Volume Anomaly Detection",
@@ -523,8 +547,8 @@ advanced_patterns = [
             FROM daily_counts d
             CROSS JOIN stats s
             WHERE ABS(d.daily_count - s.avg_count) / s.stddev_count > 2
-        """
-    }
+        """,
+    },
 ]
 
 print("Advanced validation patterns you can implement:")
@@ -541,6 +565,7 @@ print("\n" + "=" * 80)
 print("VALIDATION SUMMARY AND STATISTICS")
 print("=" * 80)
 
+
 def print_validation_stats(results, title):
     print(f"\n{title}:")
     print(f"  Total checks: {results.total_checks_count}")
@@ -553,6 +578,7 @@ def print_validation_stats(results, title):
     print(f"  Any errors: {results.any_errors()}")
     print(f"  Any warnings: {results.any_warnings()}")
     print(f"  Any critical: {results.any_critical()}")
+
 
 print_validation_stats(results, "Athena Validation Results")
 

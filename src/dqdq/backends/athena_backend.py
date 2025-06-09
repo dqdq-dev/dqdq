@@ -4,18 +4,14 @@ from typing import Optional
 
 import awswrangler as wr
 import boto3
-from botocore.client import BaseClient
-
 import polars as pl
 
-from ..checks import NotNull, NotNullAnd, NotNullOr, SQLCheck, Unique, UniqueAll, UniqueAllExcept, BaseCheck
+from ..checks import BaseCheck, NotNull, NotNullAnd, NotNullOr, SQLCheck, Unique, UniqueAll, UniqueAllExcept
 from ..results import CheckResult, SpecificCheckResult
 from .base import Backend
 
 
-
 class AthenaBackend(Backend):
-
     def __init__(self, session: Optional[boto3.Session] = None, database: str = "", workgroup: str = "primary"):
         if not database:
             raise ValueError("AthenaBackend requires a database name.")
@@ -40,9 +36,9 @@ class AthenaBackend(Backend):
     def _get_table_columns(self, table_name: str) -> list[str]:
         """Get all column names for a table."""
         query = f"""
-            SELECT column_name 
-            FROM information_schema.columns 
-            WHERE table_schema = '{self.database}' 
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_schema = '{self.database}'
             AND table_name = '{table_name}'
             ORDER BY ordinal_position
         """
@@ -53,7 +49,7 @@ class AthenaBackend(Backend):
                 boto3_session=self.session,
                 ctas_approach=False,
             )
-            return df['column_name'].tolist()
+            return df["column_name"].tolist()
         except Exception:
             describe_query = f"DESCRIBE {table_name}"
             try:
@@ -63,12 +59,13 @@ class AthenaBackend(Backend):
                     boto3_session=self.session,
                     ctas_approach=False,
                 )
-                return df['col_name'].tolist()
+                return df["col_name"].tolist()
             except Exception:
                 raise RuntimeError(f"Could not get column information for table {table_name}")
 
     def _run_check(self, check: BaseCheck) -> CheckResult:
         import logging
+
         logging.info(f"Running: {check.computed_name}")
         start = datetime.now()
 
@@ -158,18 +155,18 @@ def _compile_unique_check_query(check: Unique) -> str:
     """
 
 
-def _compile_unique_all_check_query(check: UniqueAll, backend: 'AthenaBackend') -> str:
+def _compile_unique_all_check_query(check: UniqueAll, backend: "AthenaBackend") -> str:
     """Find duplicate rows across all columns."""
     # Get all columns from the table
     all_columns = backend._get_table_columns(check.table)
-    
+
     # Quote column names to handle special characters and reserved words
     quoted_columns = [f'"{col}"' for col in all_columns]
     cols_str = ", ".join(quoted_columns)
-    
+
     return f"""
         WITH duplicate_check AS (
-            SELECT 
+            SELECT
                 COUNT(*) AS count_occurence,
                 {cols_str}
             FROM {check.table}
@@ -181,23 +178,23 @@ def _compile_unique_all_check_query(check: UniqueAll, backend: 'AthenaBackend') 
     """
 
 
-def _compile_unique_except_check_query(check: UniqueAllExcept, backend: 'AthenaBackend') -> str:
+def _compile_unique_except_check_query(check: UniqueAllExcept, backend: "AthenaBackend") -> str:
     """Find duplicate rows excluding specified columns."""
     all_columns = backend._get_table_columns(check.table)
-    
+
     # Filter out the excluded columns
     include_columns = [col for col in all_columns if col not in check.exclude_columns]
-    
+
     if not include_columns:
         raise ValueError(f"No columns left to group by after excluding {check.exclude_columns}")
-    
+
     # Quote column names to handle special characters and reserved words
     quoted_columns = [f'"{col}"' for col in include_columns]
     cols_str = ", ".join(quoted_columns)
-    
+
     return f"""
         WITH duplicate_check AS (
-            SELECT 
+            SELECT
                 COUNT(*) AS count_occurence,
                 {cols_str}
             FROM {check.table}

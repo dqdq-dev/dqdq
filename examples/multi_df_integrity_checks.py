@@ -1,7 +1,7 @@
 """
 Multi-DataFrame Integrity Checks Example
 
-Demonstrates how to define and run SQL-based data quality checks 
+Demonstrates how to define and run SQL-based data quality checks
 across multiple Polars DataFrames using the Polars backend.
 """
 
@@ -30,7 +30,7 @@ checks = [
         SELECT o.order_id, o.customer_id
         FROM
             orders AS o
-        LEFT JOIN 
+        LEFT JOIN
                 customers AS c
             ON o.customer_id =  c.customer_id
         WHERE

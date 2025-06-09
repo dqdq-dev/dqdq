@@ -1,8 +1,10 @@
 from abc import ABC, abstractmethod
 from typing import Any
 
-from ..checks import BaseCheck
 import sqlparse
+
+from ..checks import BaseCheck
+
 
 class Backend(ABC):
     @abstractmethod
@@ -11,6 +13,7 @@ class Backend(ABC):
 
     def format_sql(self, query: str) -> str:
         return str(sqlparse.format(query, reindent=True, keyword_case="upper"))
+
 
 class DataFrameBackend(Backend):
     pass
@@ -34,7 +37,9 @@ def get_backend_by_name(name: str, **kwargs) -> Backend:
             try:
                 import pandas  # noqa: F401
             except ImportError:
-                raise ImportError("PandasBackend requires `pandas`. Install it before using this backend, either directly or via `dqdq[pandas]`.")
+                raise ImportError(
+                    "PandasBackend requires `pandas`. Install it before using this backend, either directly or via `dqdq[pandas]`."
+                )
             from .pandas_backend import PandasBackend
 
             return PandasBackend()
@@ -43,7 +48,9 @@ def get_backend_by_name(name: str, **kwargs) -> Backend:
             try:
                 import polars  # noqa: F401
             except ImportError:
-                raise ImportError("PolarsBackend requires `polars`. Install it before using this backend, either directly or via `dqdq[polars]`.")
+                raise ImportError(
+                    "PolarsBackend requires `polars`. Install it before using this backend, either directly or via `dqdq[polars]`."
+                )
             from .polars_backend import PolarsBackend
 
             return PolarsBackend()
@@ -52,7 +59,9 @@ def get_backend_by_name(name: str, **kwargs) -> Backend:
             try:
                 import pyspark  # noqa: F401
             except ImportError:
-                raise ImportError("PySparkBackend requires `pyspark`. Install it before using this backend, either directly or via `dqdq[pyspark]`.")
+                raise ImportError(
+                    "PySparkBackend requires `pyspark`. Install it before using this backend, either directly or via `dqdq[pyspark]`."
+                )
             from .pyspark_backend import PySparkBackend
 
             ensure_required(PySparkBackend)
@@ -62,12 +71,16 @@ def get_backend_by_name(name: str, **kwargs) -> Backend:
             try:
                 import boto3  # noqa: F401
             except ImportError:
-                raise ImportError("AthenaBackend requires `boto3`. Install it before using this backend, either directly or via `dqdq[athena]`.")
+                raise ImportError(
+                    "AthenaBackend requires `boto3`. Install it before using this backend, either directly or via `dqdq[athena]`."
+                )
 
             try:
                 import awswrangler as wr  # noqa: F401
             except ImportError:
-                raise ImportError("AthenaBackend requires `awswrangler`. Install it before using this backend, either directly or via `dqdq[athena]`.")
+                raise ImportError(
+                    "AthenaBackend requires `awswrangler`. Install it before using this backend, either directly or via `dqdq[athena]`."
+                )
 
             from .athena_backend import AthenaBackend
 

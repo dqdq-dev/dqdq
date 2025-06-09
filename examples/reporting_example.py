@@ -97,8 +97,8 @@ print("HTML REPORT GENERATION")
 print("=" * 60)
 
 html_report = generate_html_report(
-    results, 
-    max_rows=10, 
+    results,
+    max_rows=10,
     title="Comprehensive Validation Report - Polars Backend"
 )
 

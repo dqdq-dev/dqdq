@@ -4,7 +4,7 @@ This directory contains modular examples demonstrating various features of the D
 
 ## Example Files
 
-1. `basic_single_df_checks.py`: 
+1. `basic_single_df_checks.py`:
    - Demonstrates basic data quality checks on a single DataFrame
    - Shows Not Null and Custom SQL checks
    - Uses Polars backend as default
@@ -46,7 +46,7 @@ This directory contains modular examples demonstrating various features of the D
 
 ## Running Examples
 
-To run these examples, ensure you have the DQDQ library installed and all dependencies are met. 
+To run these examples, ensure you have the DQDQ library installed and all dependencies are met.
 
 ```bash
 # Navigate to the project root

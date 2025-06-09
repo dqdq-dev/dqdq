@@ -6,7 +6,7 @@ This document provides a comprehensive analysis of which features are implemente
 
 DQDQ supports four main backends:
 - **Pandas Backend**: Full feature support
-- **Polars Backend**: Full feature support  
+- **Polars Backend**: Full feature support
 - **PySpark Backend**: Full feature support
 - **Athena Backend**: Limited feature support (by design)
 
@@ -57,7 +57,7 @@ DQDQ supports four main backends:
 
 The Pandas backend is fully featured and serves as the reference implementation.
 
-### Polars Backend  
+### Polars Backend
 **Status: ✅ COMPLETE** - All intended features are implemented.
 
 The Polars backend has full feature parity with Pandas, leveraging DuckDB for SQL operations.
@@ -73,7 +73,7 @@ The PySpark backend has full feature parity and includes Spark-specific optimiza
 
 **Spark-Specific Features:**
 - ✅ Partitioned DataFrame support
-- ✅ Cached DataFrame support  
+- ✅ Cached DataFrame support
 - ✅ Spark SQL with advanced functions
 - ✅ Broadcast join hints
 - ✅ Configuration analysis
@@ -85,7 +85,7 @@ The Athena backend is designed specifically for validating existing tables in AW
 
 **Missing Check Types:**
 - ❌ `NotNullAnd` - Could be implemented with SQL
-- ❌ `NotNullOr` - Could be implemented with SQL  
+- ❌ `NotNullOr` - Could be implemented with SQL
 - ❌ `Unique` - Could be implemented with SQL
 - ❌ `UniqueAll` - Could be implemented with SQL
 - ❌ `UniqueAllExcept` - Could be implemented with SQL
@@ -112,12 +112,12 @@ The Athena backend is designed specifically for validating existing tables in AW
        where_clause = " AND ".join(f"{col} IS NULL" for col in columns)
        query = f"SELECT * FROM {table} WHERE {where_clause}"
        return _run_sql_check(query, self.database, self.session)
-   
+
    def _run_not_null_or(self, table: str, columns: list[str]) -> SpecificCheckResult:
        where_clause = " OR ".join(f"{col} IS NULL" for col in columns)
        query = f"SELECT * FROM {table} WHERE {where_clause}"
        return _run_sql_check(query, self.database, self.session)
-   
+
    def _run_unique(self, table: str, columns: list[str]) -> SpecificCheckResult:
        cols = ", ".join(columns)
        query = f"""
@@ -193,7 +193,7 @@ The Athena backend is designed specifically for validating existing tables in AW
 All backends have comprehensive test coverage including:
 
 - ✅ All supported check types
-- ✅ Both severity levels  
+- ✅ Both severity levels
 - ✅ Error handling scenarios
 - ✅ Edge cases (empty data, all nulls, etc.)
 - ✅ Performance testing

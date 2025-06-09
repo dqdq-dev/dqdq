@@ -9,7 +9,7 @@ df_users = spark.createDataFrame(
         [
             (1, "Alice"),
             (None, "Bob"),
-            (3, None), 
+            (3, None),
         ],
         ["id", "name"],
     )
@@ -17,7 +17,7 @@ df_users = spark.createDataFrame(
 df_orders = spark.createDataFrame(
         [
             (100, 1),
-            (200, None),    
+            (200, None),
             (300, 3),
             (300, 3),
         ],
@@ -60,7 +60,7 @@ spark2 = SparkSession.builder.getOrCreate()
 df_orders = spark2.createDataFrame(
         [
             (100, 1),
-            (200, None),    
+            (200, None),
             (300, 3),
             (300, 3),
         ],

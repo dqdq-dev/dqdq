@@ -1,7 +1,7 @@
 """
 Athena Backend Example
 
-Demonstrates how to create an Athena DataFrame and perform 
+Demonstrates how to create an Athena DataFrame and perform
 data quality checks using the Athena backend.
 
 # For AWS Glue and AWS Lambda users, instead see:
@@ -38,8 +38,8 @@ checks = [
     NotNull(column='name'),
     Unique(column='id'),
     # Assumes there is a table in "my_database"."my_table"
-    SQLCheck(query="""SELECT * 
-                    FROM my_table 
+    SQLCheck(query="""SELECT *
+                    FROM my_table
                     WHERE id > 100""",
                 name="ID higher than expected"),
     SQLCheck(query="SELECT intentional syntax error"),
@@ -55,4 +55,3 @@ print("\n\n")
 print(results.report("summary"))
 print("\n\n")
 print(results.report("full"))
-
