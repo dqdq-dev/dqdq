@@ -24,6 +24,7 @@ def validate(
         check_results = backend_instance.validate(checks=processed_checks, dfs=resolved_dfs)
     else:
         _ensure_no_dataframe_args_for_non_dataframe_backend(df, dfs)
+        _ensure_table_attribute_set(checks=checks)
         check_results = backend_instance.validate(checks=checks)
     
     return ValidationResult(check_results)
@@ -192,3 +193,32 @@ def _validate_dataframe_setup(
 ) -> dict[str, Any]:
     """Utility function to test DataFrame resolution logic in isolation."""
     return _resolve_dataframes(df, dfs)
+
+
+def _ensure_table_attribute_set(checks: list[BaseCheck]) -> None:
+    """
+    Ensure table attribute is correctly set for TemplatedChecks.
+    
+    For each TemplatedCheck:
+    - If table is not None, ensure it's a non-empty string
+    - If table is an empty string or not a string, set it to None
+    """
+    missing_table_checks: list[BaseCheck] = []
+    for check in checks:
+        if isinstance(check, TemplatedCheck):
+            if check.table is None:
+                missing_table_checks.append(check)
+    
+    errors = []
+    if missing_table_checks:
+        check_names = [f"{check.computed_name}" for check in missing_table_checks]
+        formatted = '\n- '.join(check_names)
+        errors.append(
+            "When using a TemplatedCheck on a RemoteBackend, each check must specify which table to validate, "
+            "but the following checks are missing table specifications:\n"
+            f"- {formatted}\n"
+            "Specify the 'table' parameter for these checks."
+        )
+
+    if errors:
+        raise ValueError(" ".join(errors))

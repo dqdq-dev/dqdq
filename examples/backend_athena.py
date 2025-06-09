@@ -6,6 +6,34 @@ data quality checks using the Athena backend.
 
 # For AWS Glue and AWS Lambda users, instead see:
 # backend_athena_in_aws_runtime.py
+
+The following assumes there is a table called "my_database"."my_table"
+that can be accessed by your IAM Principal in the workgroup "primary"
+    ┌─────┬────────┬─────┐
+    │ id  ┆ name   ┆ age │
+    │ --- ┆ ----   ┆ --- │
+    │ int ┆ string ┆ int │
+    ╞═════╪════════╪═════╡
+    │ 1   ┆ Alice  ┆ 25  │
+    │ 2   ┆ Bob    ┆ 30  │
+    │ 3   ┆ NULL   ┆ 35  │
+    └─────┴────────┴─────┘
+
+Here is a minimal script to create a table like this directly in Athena:
+    -- First create the database if it doesn't exist
+    CREATE DATABASE IF NOT EXISTS my_database;
+
+    -- Create Iceberg table with CTAS
+    CREATE TABLE my_database.my_table
+    WITH(table_type = 'ICEBERG',
+        location = 's3://<your-bucket-name>/my_database/my_table/',
+        is_external = false)
+    AS
+    SELECT * FROM VALUES 
+        (1, 'Alice', 25),
+        (2, 'Bob', 30),
+        (3, CAST(NULL AS VARCHAR), 35)
+    AS t (id, name, age);
 """
 
 import boto3
@@ -17,9 +45,7 @@ from dqdq.checks import NotNull, Unique, SQLCheck
 # In actual use follow best practices regarding securely handling credentials
 # See `demo_athena_session.py` for other ways to setup a boto3 Session
 session = boto3.Session(
-    region_name='eu-central-1',
-    aws_access_key_id='YOUR_ACCESS_KEY',
-    aws_secret_access_key='YOUR_SECRET_KEY'
+    profile_name="iamadmin-prod-north"
 )
 
 # You could also not supply a session.
@@ -31,18 +57,12 @@ athena_backend = AthenaBackend(
 )
 
 # Define checks
-# Assumes there is a table called "my_database"."my_table"
-# that can be accessed by your IAM Principal in the workgroup "primary"
 checks = [
-    NotNull(column='name', table="my_table"),
-    Unique(column='id', table="my_table"),
-    SQLCheck(query="""SELECT *
-                    FROM my_table
-                    WHERE id > 100""",
-                name="ID higher than expected"),
-    SQLCheck(query="SELECT intentional syntax error"),
+    NotNull(column='name'),
+    Unique(column='id'),
+    SQLCheck(query="SELECT * FROM df WHERE age < 18"),
+    SQLCheck(query="SELECT intentionally_wrong_column"),
 ]
-
 # Validate DataFrame
 results = validate(backend=athena_backend,
                    checks=checks)

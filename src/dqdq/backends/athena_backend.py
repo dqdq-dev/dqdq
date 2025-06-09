@@ -121,7 +121,7 @@ def _run_sql_check(query: str, database: str, session: boto3.Session) -> Specifi
     except Exception:
         error_message = traceback.format_exc()
 
-    return SpecificCheckResult(df_result=df_result, error_message=error_message, details=details)
+    return SpecificCheckResult(df_result=df_result, error_message=error_message, details=query)
 
 
 def _compile_not_null_check_query(check: NotNull) -> str:
