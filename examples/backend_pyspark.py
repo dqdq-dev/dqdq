@@ -43,7 +43,9 @@ results = validate(backend=pyspark_backend,
 
 # Check examples/reporting.py for nicer looking reports
 print(results)
-print(results.report())
+print("\n\n")
+print(results.report("summary"))
+print("\n\n")
 print(results.report("full"))
 
 # Stop Spark Session

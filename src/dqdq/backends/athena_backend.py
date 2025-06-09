@@ -13,6 +13,7 @@ from ..results import CheckResult, SpecificCheckResult
 from .base import Backend
 
 
+
 class AthenaBackend(Backend):
 
     def __init__(self, session: Optional[boto3.Session] = None, database: str = "", workgroup: str = "primary"):
@@ -72,9 +73,11 @@ class AthenaBackend(Backend):
         start = datetime.now()
 
         if isinstance(check, SQLCheck):
-            result = _run_sql_check(check.query, self.database, self.session)
+            formatted_query = self.format_sql(check.query)
+            result = _run_sql_check(formatted_query, self.database, self.session)
         elif isinstance(check, NotNull):
             compiled_query = _compile_not_null_check_query(check=check)
+            formatted_query = self.format_sql(compiled_query)
             result = _run_sql_check(compiled_query, self.database, self.session)
         elif isinstance(check, NotNullAnd):
             compiled_query = _compile_not_null_and_check_query(check=check)
@@ -109,7 +112,6 @@ def _run_sql_check(query: str, database: str, session: boto3.Session) -> Specifi
     """Execute a SQL query against Athena and return results."""
     df_result = pl.DataFrame()
     error_message = None
-    details = query
 
     try:
         df = wr.athena.read_sql_query(

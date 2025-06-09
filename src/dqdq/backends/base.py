@@ -2,13 +2,15 @@ from abc import ABC, abstractmethod
 from typing import Any
 
 from ..checks import BaseCheck
-
+import sqlparse
 
 class Backend(ABC):
     @abstractmethod
     def validate(self, checks: list[BaseCheck], dfs: dict[str, Any] | None = None) -> list[Any]:
         pass
 
+    def format_sql(self, query: str) -> str:
+        return str(sqlparse.format(query, reindent=True, keyword_case="upper"))
 
 class DataFrameBackend(Backend):
     pass

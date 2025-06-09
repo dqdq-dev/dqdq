@@ -33,5 +33,7 @@ results = validate(backend=PolarsBackend(),
 # Check examples/report_terminal.py for nicer looking reports
 # Check examples/report_html.py for a much nicer looking report
 print(results)
-print(results.report())
+print("\n\n")
+print(results.report("summary"))
+print("\n\n")
 print(results.report("full"))
