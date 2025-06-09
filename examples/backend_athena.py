@@ -4,10 +4,7 @@ Athena Backend Example
 Demonstrates how to create an Athena DataFrame and perform
 data quality checks using the Athena backend.
 
-# For AWS Glue and AWS Lambda users, instead see:
-# backend_athena_in_aws_runtime.py
-
-The following assumes there is a table called "my_database"."my_table"
+The following assumes there is a table like this called "my_database"."my_table"
 that can be accessed by your IAM Principal in the workgroup "primary"
     ┌─────┬────────┬─────┐
     │ id  ┆ name   ┆ age │
@@ -18,12 +15,8 @@ that can be accessed by your IAM Principal in the workgroup "primary"
     │ 2   ┆ Bob    ┆ 30  │
     │ 3   ┆ NULL   ┆ 35  │
     └─────┴────────┴─────┘
-
-Here is a minimal script to create a table like this directly in Athena:
-    -- First create the database if it doesn't exist
+You can create it via:
     CREATE DATABASE IF NOT EXISTS my_database;
-
-    -- Create Iceberg table with CTAS
     CREATE TABLE my_database.my_table
     WITH(table_type = 'ICEBERG',
         location = 's3://<your-bucket-name>/my_database/my_table/',
@@ -42,14 +35,13 @@ from dqdq.validate import validate
 from dqdq.checks import NotNull, Unique, SQLCheck
 
 # Create boto3 Session for your AWS account
-# In actual use follow best practices regarding securely handling credentials
-# See `demo_athena_session.py` for other ways to setup a boto3 Session
+# See `demo_athena_session.py` for details on setting up a boto3.Session.
+# You could also _not_ supply a session.
+# In this case HyperDQ will attempt to use the default profile.
+# When using AWS Glue, Lambda, EC2 etc. or Environemnt Variables you would typically do so.
 session = boto3.Session(
     profile_name="iamadmin-prod-north"
 )
-
-# You could also not supply a session.
-# In this case HyperDQ will attempt to use the default session.
 athena_backend = AthenaBackend(
     session=session,
     database="my_database",

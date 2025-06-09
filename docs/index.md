@@ -1,7 +1,6 @@
-# dqdq - Data Quality Testing
 
 <p align="center">
-    <img src="../img/dqdq_logo_banner.png" alt="dqdq Logo" style="max-width: 600px; width: 100%;">
+    <img src="img/dqdq_logo_banner.png" alt="dqdq Logo" style="max-width: 600px; width: 100%;">
 </p>
 
 <p align="center">

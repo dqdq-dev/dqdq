@@ -1,12 +1,12 @@
 <p align="center">
     <a href="https://dmschauer.github.io/dqdq">
-        <img src="img/dqdq_logo_banner.png" style="padding: 0px 10px"/>
+        <img src="docs/img/dqdq_logo_banner.png" style="padding: 0px 10px"/>
     </a>
 </p>
 
 <p align="center">
     <em>
-    Lightweight Data Quality Checks, from built-ins to raw SQL
+    Lightweight Data Quality Checks, from built-ins to raw SQL, write once run anywhere
     </em>
 </p>
 
@@ -26,72 +26,60 @@
 </a>
 </p>
 
-Supported DataFrame libraries:
-- `Pandas`
-- `Polars`
-- `PySpark`
+This library is made by data practicioners for data practicioners. It puts the developer experience first by offering simplicity, flexibility and comprehensive documentation. Part of it is this comparison with other data quality libraries.
 
-Future expansion:
-- `AWS Athena/Glue Data Catalogue`
-- `Snowflake`
-- `BigQuery`
-- `Azure`
-- `Postgres`
-- `Trino`
-- ...
+# Support
 
-# Motivation
+`HyperDQ` works with Dataframes (in-memory) as well as on remote data sources (without loading data into memory). See (insert link) for details.
 
-Data quality testing is an easy enough concept, but a lot of data quality libraries make it harder than it needs to be.
 
-This library gives you complete freedom to define your own checks, while also providing standard checks.
-
-Problems I found with other data quality libraries:
-- too inconvenient to setup
-- too hard to understand
-- too restrictive in what kind of checks are supported
-- focused on only one type of DataFrame library
-- doesn't help with post-processing its results
-
-In contrast `dqdq`:
-- is super lightweight
-- has a super simple API
-- has built-in checks, raw SQL checks and a one-function interface for custom checks
-- is DataFrame-agnostic (Pandas, Polars, Pyspark)
-- supports data at rest (relational, columnar, datalakes)
-- provides reports in multiple levels of detail
-- enables programmatic post-processing
+ Support | Type | API 
+---|---|---
+✅ | Dataframe | Polars
+✅ | Dataframe| Pandas
+✅ | Dataframe| Pyspark
+🛠️ | Dataframe| Dask
+✅ | Remote | AWS Athena
+🛠️ | Remote | AWS Redshift
+🛠️ | Remote | GCP BigQuery
+🛠️ | Remote | Snowflake
+🛠️ | Remote | Postgres
+🛠️ | Remote | MySQL
+🛠️ | Remote | Trino
 
 # Features
 
-- Data Quality tests:
-    - Using your own SQL queries
-    - Testing multiple DataFrames or Tables at once, incl. joins
-    - Built-in checks for common use cases like completeness, uniqueness, count by group...
-    - Templating your own checks with a one-function interface
-- Report generation: `to_html_report()`, `to_string()`
-- Programmatic post-processing: `to_dataframe()`, `to_list()`
+- Developer experience first
+    - Super simple API
+    - Flexibile checks
+    - Error messages that actually tell you what's wrong
+- Data Quality Tests
+    - Using your own SQL queries, as simple or as complex as required
+    - Built-in checks (Uniqueness, Completeness...), see complete list (insert link)
+    - Templating your own checks in a minute
+- Multi-dataset support
+    - Compare multiple datasets for integrity checks
+    - Run reports on one or multiple datasets at once
+- Programmatic postprocessing
+    - `to_dataframe()`, `to_list()`, `to_dict()`
+    - Differentiate checks by severity level (critical, warning)
+- Reports
+    - Built-in HTML report ready to send out
+    - Basic CLI output
+    - Rich CLI output
+    - Multiple levels of details (summary, detailed, failures only...)
+    - Customization Features
 
 # Installation
 
 ```zsh
 pip install dqdq
 ```
+```zsh
+uv add dqdq
+```
 
-(Optional) In case you haven't installed a DataFrame library already, pick one of these, but you don't need to. These are purely for convenience:
-- Also install Pandas: `pip install dqdq[pandas]`
-- Also install Polars: `pip install dqdq[polars]`
-- Also install PySpark: `pip install dqdq[pyspark]`
-- All of the above: `pip install dqdq[all]`
-
-# Basic usage
-
-> [!IMPORTANT]
-> dqdq works with the following convention:
->
-> A check passes if the SQL query returns 0 rows.
->
-> If it returns any rows, the check has failed.
+# Basic Usage
 
 Workflow:
 1. Define Checks
@@ -118,39 +106,83 @@ df = pl.DataFrame(
 ...do the following:
 
 ```python
-from dqdq import SQLCheck, Validator
+from dqdq import validate
+from dqdq.checks import SQLCheck, NotNull, Unique
+from dqdq.backends import PolarsBackend
 
 # 1. Define Checks
 checks = [
-    SQLCheck(
-        name="No negative amount",
-        query="""select id, amount from df
-        where amount < 0"""),
-    SQLCheck(
-        name="No missing ID",
-        query="""select * from df
-        where id IS NULL"""),
+    NotNull(column='id'),
+    Unique(column='id'),
+    SQLCheck(query="SELECT * FROM df WHERE amount < 0"),
 ]
 
 # 2. Run Checks
-validator = Validator(checks=checks)
-results = validator.run(df=df)
+results = validate(backend=PolarsBackend(),
+                   checks=checks,
+                   df=df)
 print(results)
+print(f"Overall status: {results.all_ok()}")
 
 # Output:
-# ValidationResult(total_checks=2, failed=1, warnings=0, passed=1, execution_errors=0)
+# ValidationResult(total_checks=3, failed=1, warnings=0, passed=2, execution_errors=0)
+# Overall status: False
 ```
 
-Check the section [Control Flow](#control-flow)
- for an explanation of check result status.
+> [!IMPORTANT]
+> dqdq works with the following convention:
+> A check passes if the SQL query returns 0 rows.
+> If it returns any rows, the check has failed.
+
+To get a report, choose one you like.
+For more customization features see (insert link)
+
+```python
+# (optional) 3. a) Create Report (HTML file)
+from dqdq.reporting import generate_html_report
+
+report = generate_html_report(results)
+with open("dq_report.html", "w") as f:
+    f.write(report)
+
+# <html>
+# ...
+# </html>
+# Can be opened in browser or sent as email content or attachement
+```
+
+```python
+# (optional) 3. b) Create Report (CLI, basic looking)
+print(results.report())
+```
+
+```python
+# (optional) 3. c) Create Report (CLI, fancy looking)
+results.print_report()
+```
 
 # Advanced Usage
 
-The above example can be extended in multiple ways.
+The basic example above can be extended in multiple ways.
 
-Note that the `results` (`ValidationResult`) object was already created above.
+You can for example check these Examples:
+- Example usage for each [Backend](examples/), including connection setup
+- [Multi-dataframe example](examples/)
+- [Every built-in check](examples/)
 
-Also see the [examples](examples/) folder for complete example scripts.
+You can also check these Tutorials:
+- [Defining a Custom Check (as a Function, simpler)](examples/)
+- [Defining a Custom Check (as a Class, more complex)](examples/)
+- [Control Flow: case-by-base postprocessing by result and severity level](examples/)
+- [Control Flow: custom programmatic postprocessing](examples/)
+- [Reporting Options for Basic CLI report](examples/)
+- [Reporting Options for Rich CLI report](examples/)
+- [Reporting Options for HTML report](examples/)
+
+
+# Basic Control Flow
+
+One of this library's strengths is that it doesn't leave you alone with
 
 ## Check if all tests passed
 
@@ -326,21 +358,6 @@ Then adjust your `SQLCheck` query:
 ```sql
 SELECT * FROM df_left JOIN df_right ON ...
 ```
-
-## Reusing Validator across DataFrame types
-
-The same `Validator` object works on every supported DataFrame type, i.e. the following will work:
-
-```python
-suite = Validator(checks=checks)
-
-pandas_results = suite.run(df=pandas_df)
-polars_results = suite.run(df=polars_df)
-pyspark_results = suite.run(df=pyspark_df)
-```
-
-This is because the `Validator` detects the object type of the supplied DataFrame(s) and chooses an appropriate SQL backend to run the checks.
-
 ## Customizing Checks and Reports
 
 Test results and reports can be customized in the following ways.
@@ -402,23 +419,53 @@ results.passed_checks()
 
 These are meant to help you with implementing a custom control flow depending on the check results.
 
-# FAQ
+# List of built-in checks
+
+Arguably the most important check is the `SQLCheck`. It allows you to use raw SQL on your dataframes, so that you are not limited in what you can test. You can always fall back on it when you need to. No chance of getting 95% there and then realizing that your library of choice requires a weird workaround for things that should be easy.
+
+You can also define your own templated checks as shown here (insert link).
+
+For convenienve HyperDQ also offers the following built-in and unit-tested checks. The examples show the single df use case. For multi-df or remote use cases you also need to specify `table=` for each one.
+
+
+ Check | Description | Example (single df)
+---|---|---
+ `SQLCheck` | Any SQL statement. Check is considered as failed if at least one row is returned. | SQLCheck(query="SELECT...")
+ `SQLFilter` | Like `SQLCheck` but saves some typing: `SELECT * FROM df/table WHERE {expr}` | SQLFilter(expr="col_name < 0")
+ `Unique` (single column) | Each value in row should be unique | Unique(column="")
+ `Unique` (multiple columns) | Combination of columns should be unique | Unique(columns=["", ...])
+ `UniqueAll` | No duplicated row |  UniqueAll()
+ `UniqueAllExcept` | No duplicated row when looking at all but the excluded columns | UniqueAllExcept(exclude_columns=["",...])
+ `NotNull` | Column should not have missing values | NotNull(column="")
+ `NotNullAnd` | Combination of columns should have at least one non-NULL value | NotNullAnd(columns=["",...])
+ `NotNullOr` | Combination of columns should not have a single non-NULL value | NotNullOr(columns=["",...])
+ 
+ # FAQ
+
+## What about SQL injections?
+
+The short answer:
+- using this library for ETL pipelines and data workflows: ✅ 
+- using this library for web applications: ❌
+
+For more on this topic, read the following.
 
 ## Which SQL dialect is being used?
 
-It's always `DuckDB SQL` except for `Pyspark`, i.e.:
+For Pandas and Polars it's [DuckDB](https://duckdb.org/docs/stable/sql/query_syntax/select).
+For all others it's the native dialect, .i.e. for Pyspark it's [Spark SQL](https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/index.html), for Postgres it's postgresQL etc.
 
-- `Pandas`: [DuckDB](https://duckdb.org/docs/stable/sql/query_syntax/select)
-- `Polars`: [DuckDB](https://duckdb.org/docs/stable/sql/query_syntax/select)
-- `Pyspark`: [Spark SQL](https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/index.html)
+For a complete list, see this page (insert link) on supported dataframes and other backends.
 
-## I only use Polars or Pandas. Will dqdq install Pyspark?
+## I only use Pandas. Will dqdq install Pyspark?
 
-No. `dqdq` works across DataFrame types but avoids unused dependencies by using lazy imports.
+No. `dqdq` works across many dataset types but avoids installing unneeded dependencies. 
 
-## Can I mix different DataFrame types as part of the same test run?
+When you try to use a `Backend` for which dependencies are missing in your Python environment, you will get a custom error saying that you need to install them first.
 
-No, but you can reuse the same `ValidationSuite` object across DataFrame types.
+## Can I mix different Backend types as part of the same test run?
+
+No, but you can reuse the same checks you already wrote by simply changing the argument given in `validate(backend="<other backend type>")`. See (insert link) for the list of supported dataset types.
 
 # Roadmap
 
@@ -441,15 +488,18 @@ No, but you can reuse the same `ValidationSuite` object across DataFrame types.
     - IsIn()
     - IsBetween()
 
+
+# Documentation
+
+[https://dmschauer.github.io/dqdq/](https://dmschauer.github.io/dqdq/)
+
+# Issues
+
 Please [create an issue](https://github.com/dmschauer/dqdq/issues) if you have ideas for improvement!
 
 # Contributing
 
 Contributions welcome. See [CONTRIBUTING.md](CONTRIBUTING.md)
-
-# Documentation
-
-[https://dmschauer.github.io/dqdq/](https://dmschauer.github.io/dqdq/)
 
 # License
 
