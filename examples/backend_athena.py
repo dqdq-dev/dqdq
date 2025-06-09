@@ -15,6 +15,7 @@ from dqdq.checks import NotNull, Unique, SQLCheck
 
 # Create boto3 Session for your AWS account
 # In actual use follow best practices regarding securely handling credentials
+# See `demo_athena_session.py` for other ways to setup a boto3 Session
 session = boto3.Session(
     region_name='eu-central-1',
     aws_access_key_id='YOUR_ACCESS_KEY',
@@ -29,15 +30,12 @@ athena_backend = AthenaBackend(
     workgroup="primary"
 )
 
-# You could also use any other way to create the boto3 Session,
-# for example via an IAM profile found in .aws/credentials
-# session = boto3.Session(profile_name="iamadmin-prod-north")
-
 # Define checks
+# Assumes there is a table called "my_database"."my_table"
+# that can be accessed by your IAM Principal in the workgroup "primary"
 checks = [
-    NotNull(column='name'),
-    Unique(column='id'),
-    # Assumes there is a table in "my_database"."my_table"
+    NotNull(column='name', table="my_table"),
+    Unique(column='id', table="my_table"),
     SQLCheck(query="""SELECT *
                     FROM my_table
                     WHERE id > 100""",
@@ -47,9 +45,9 @@ checks = [
 
 # Validate DataFrame
 results = validate(backend=athena_backend,
-                    checks=checks)
+                   checks=checks)
 
-# Check examples/reporting.py for nicer looking reports
+# Check reporting.py for nicer looking reports
 print(results)
 print("\n\n")
 print(results.report("summary"))

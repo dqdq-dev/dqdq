@@ -1,4 +1,3 @@
-import uuid
 from typing import Union, Optional
 
 import awswrangler as wr
@@ -8,7 +7,6 @@ from ..check_result import CheckResult, CheckResultStatus
 from ..results import ValidationResult
 
 
-# Optional helper if needed elsewhere
 def write_failed_check_results_to_s3(
     results: Union[ValidationResult, list[CheckResult]],
     session: boto3.Session,
@@ -31,7 +29,6 @@ def write_failed_check_results_to_s3(
             boto3_session=session,
         )
 
-
 def _clean_check_name(check_name: str) -> str:
     return check_name.replace(" ", "_").replace(":", "").replace(".", "_")
 
@@ -44,5 +41,4 @@ def _generate_s3_path(check_name: str, bucket_name: str, bucket_key_prefix: Opti
     else:
         path = f"s3://{bucket_name}/{cleaned__check_name}.parquet"
 
-
-    return f"s3://{bucket_name}/{bucket_key_prefix}/{cleaned__check_name}.parquet"
+    return path

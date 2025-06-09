@@ -3,6 +3,7 @@ Multi-DataFrame Integrity Checks Example
 
 Demonstrates how to define and run SQL-based data quality checks
 across multiple Polars DataFrames using the Polars backend.
+The same can be done with all other backends.
 """
 
 import polars as pl

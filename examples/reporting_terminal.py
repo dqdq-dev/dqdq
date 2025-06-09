@@ -52,3 +52,27 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+
+print("--------------------------------")
+print(results)
+print("--------------------------------")
+print(results.report("summary"))
+print("--------------------------------")
+print(results.report("failures"))
+print("--------------------------------")
+print(results.report("full"))
+print("--------------------------------")
+print(results.report("statuses"))
+print("--------------------------------")
+print(results.report("compact"))
+
+
+print(results.report())
+results.print_custom_report()
+results.print_custom_report(title="Custom Validation Report", show_details=True, show_execution_times=True)
+
+results.print_custom_report()
+print(results)
+print(results.report(tz="CET"))
