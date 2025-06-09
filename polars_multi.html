@@ -123,10 +123,10 @@
             width: 150px;
         }
 
-        td.status.pass { color: #22C55E; }
-        td.status.warning { color: #F59E0B; }
-        td.status.error { color: #EF4444; }
-        td.status.execution-error { color: #B91C1C; }
+        td.status.pass { color: #22C55E; font-weight: 500; }
+        td.status.warning { color: #F59E0B; font-weight: 500; }
+        td.status.error { color: #EF4444; font-weight: 500; }
+        td.status.execution-error { color: #B91C1C; font-weight: 500; }
 
         td.time {
             width: 80px;
@@ -224,11 +224,11 @@
         .failures-content th, .failures-content td {
             font-size: 0.9rem;
             font-family: 'Arial', sans-serif;
-            color: #333333;
+            color: #1F2937;
         }
 
         .failures-content th {
-            background-color: #D1D5DB;
+            background-color: #E5E7EB;
             color: #1F2937;
         }
 
@@ -269,20 +269,208 @@
             background: #94A3B8;
         }
 
+        /* Mobile Card Layout */
+        .mobile-cards {
+            display: none;
+        }
+
+        .mobile-card {
+            background: #FFFFFF;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 12px;
+            padding: 16px;
+            border-left: 4px solid transparent;
+        }
+
+        .mobile-card.pass { border-left-color: #22C55E; }
+        .mobile-card.warning { border-left-color: #F59E0B; }
+        .mobile-card.error { border-left-color: #EF4444; }
+        .mobile-card.execution-error { border-left-color: #B91C1C; }
+
+        .mobile-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            gap: 12px;
+        }
+
+        .mobile-card-status {
+            font-size: 0.875rem;
+            font-weight: 500;
+            padding: 4px 8px;
+            border-radius: 4px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .mobile-card-status.pass { 
+            background: transparent; 
+            color: #22C55E; 
+        }
+        .mobile-card-status.warning { 
+            background: transparent; 
+            color: #F59E0B; 
+        }
+        .mobile-card-status.error { 
+            background: transparent; 
+            color: #EF4444; 
+        }
+        .mobile-card-status.execution-error { 
+            background: transparent; 
+            color: #B91C1C; 
+        }
+
+        .mobile-card-time {
+            font-size: 0.75rem;
+            color: #6B7280;
+            font-weight: 500;
+        }
+
+        .mobile-card-title {
+            font-size: 1rem;
+            font-weight: 400;
+            margin-bottom: 8px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            color: #1F2937;
+        }
+
+        .mobile-card-error {
+            font-size: 0.875rem;
+            color: #1F2937;
+            margin-bottom: 12px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            max-width: 100%;
+        }
+
+        .mobile-card-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .mobile-card .toggle-btn {
+            margin-left: 0;
+            font-size: 0.75rem;
+        }
+
+        .mobile-detail-content {
+            margin-top: 12px;
+            border-top: 1px solid #E5E7EB;
+            padding-top: 12px;
+        }
+
+        .mobile-detail-content .sql-query-content {
+            border-top: none;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            overflow-x: auto;
+            color: #1F2937;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        .mobile-detail-content .failures-content {
+            border-radius: 4px;
+            max-height: 150px;
+        }
+
         @media (max-width: 768px) {
-            .summary-metrics {
-                flex-direction: column;
-                gap: 16px;
+            body {
+                margin: 16px;
             }
 
-            /* Allow main table to scroll horizontally on mobile if needed */
+            h1 {
+                font-size: 1.5rem;
+                margin-bottom: 16px;
+            }
+
+            .summary {
+                padding: 12px;
+                margin-bottom: 16px;
+            }
+
+            .summary-metrics {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .summary-item {
+                min-width: auto;
+                padding: 8px;
+            }
+
+            /* Hide table on mobile */
             .table-container {
+                display: none;
+            }
+
+            /* Show mobile cards */
+            .mobile-cards {
+                display: block;
+            }
+
+            /* Ensure error messages don't overflow */
+            .mobile-card-error {
+                word-break: break-word;
+                hyphens: auto;
+            }
+
+            .sql-query-content {
+                font-size: 0.75rem;
+                color: #1F2937;
+                white-space: pre-wrap;
+                word-wrap: break-word;
+                overflow-wrap: break-word;
+                max-width: 100%;
+                box-sizing: border-box;
                 overflow-x: auto;
             }
 
-            td.errors {
-                word-wrap: break-word;
-                overflow-wrap: break-word;
+            .failures-content {
+                font-size: 0.8rem;
+            }
+
+            .failures-content th, .failures-content td {
+                font-size: 0.75rem;
+                padding: 4px 6px;
+                color: #1F2937;
+            }
+
+            .failures-content th {
+                background-color: #E5E7EB;
+                color: #1F2937;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                margin: 12px;
+            }
+
+            .mobile-card {
+                padding: 12px;
+            }
+
+            .mobile-card-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+
+            .mobile-card-buttons {
+                width: 100%;
+            }
+
+            .toggle-btn {
+                flex: 1;
+                text-align: center;
             }
         }
     </style>
@@ -290,7 +478,7 @@
 <body>
 <h1>Validation Report</h1>
 <div class="timestamp-info">
-    <p>Executed 8 checks (2025-06-08 23:20:16 UTC)</p>
+    <p>Executed 8 checks (2025-06-09 00:03:58 UTC)</p>
 </div>
 <div class="summary">
     <div class="progress-bar">
@@ -319,6 +507,7 @@
     </div>
 </div>
 
+<!-- Desktop Table View -->
 <div class="table-container">
     <table>
         <tr>
@@ -334,7 +523,6 @@
             <td>
                 <div class="check-cell">
                     <span>NotNull on orders(amount333)</span>
-
 
                     
 
@@ -370,11 +558,10 @@ DF [&#34;amount&#34;, &#34;id&#34;]; PROJECT */2 COLUMNS
         
         <tr class="main-row">
             <td class="status execution-error">EXECUTION_ERROR</td>
-            <td class="time">0.03s</td>
+            <td class="time">0.01s</td>
             <td>
                 <div class="check-cell">
                     <span>some syntax error check</span>
-
 
                     
 
@@ -402,11 +589,10 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
         
         <tr class="main-row">
             <td class="status error">FAILED (critical)</td>
-            <td class="time">0.11s</td>
+            <td class="time">0.12s</td>
             <td>
                 <div class="check-cell">
                     <span>Null ID Check</span>
-
 
                     
                     <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
@@ -447,7 +633,6 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
                 <div class="check-cell">
                     <span>Null ID Check2</span>
 
-
                     
                     <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
                     
@@ -482,11 +667,10 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
         
         <tr class="main-row">
             <td class="status pass">PASSED</td>
-            <td class="time">0.03s</td>
+            <td class="time">0.04s</td>
             <td>
                 <div class="check-cell">
                     <span>NotNull on orders(amount)</span>
-
 
                     
 
@@ -512,7 +696,6 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
                 <div class="check-cell">
                     <span>NotNull on orders(amount)</span>
 
-
                     
 
                     
@@ -537,7 +720,6 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
                 <div class="check-cell">
                     <span>NotNull on orders(amount)</span>
 
-
                     
 
                     
@@ -561,7 +743,6 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
             <td>
                 <div class="check-cell">
                     <span>NotNull on orders(amount)</span>
-
 
                     
 
@@ -583,6 +764,275 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
     </table>
 </div>
 
+<!-- Mobile Card View -->
+<div class="mobile-cards">
+    
+    <div class="mobile-card execution-error" data-status="execution-error">
+        <div class="mobile-card-header">
+            <div>
+                <div class="mobile-card-status execution-error">EXECUTION_ERROR</div>
+            </div>
+            <div class="mobile-card-time">0.01s</div>
+        </div>
+        
+        <div class="mobile-card-title">NotNull on orders(amount333)</div>
+        
+        
+        <div class="mobile-card-error">Traceback (most recent call last):
+  File &#34;/workspace/src/dqdq/backends/polars_backend.py&#34;, line 15, in _run_not_null
+    df_result = df.filter(pl.col(column).is_null())
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/polars/dataframe/frame.py&#34;, line 5101, in filter
+    return self.lazy().filter(*predicates, **constraints).collect(_eager=True)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File &#34;/workspace/.venv/lib/python3.13/site-packages/polars/lazyframe/frame.py&#34;, line 2065, in collect
+    return wrap_df(ldf.collect(callback))
+                   ~~~~~~~~~~~^^^^^^^^^^
+polars.exceptions.ColumnNotFoundError: unable to find column &#34;amount333&#34;; valid columns: [&#34;amount&#34;, &#34;id&#34;]
+
+Resolved plan until failure:
+
+	---&gt; FAILED HERE RESOLVING &#39;filter&#39; &lt;---
+DF [&#34;amount&#34;, &#34;id&#34;]; PROJECT */2 COLUMNS
+</div>
+        
+        
+        <div class="mobile-card-buttons">
+            
+            
+            
+        </div>
+        
+        <div class="mobile-detail-content" style="display: none;">
+            <div class="sql-query-content" style="display: none;">None</div>
+            <div class="failures-content" style="display: none;">
+                
+            </div>
+        </div>
+    </div>
+    
+    <div class="mobile-card execution-error" data-status="execution-error">
+        <div class="mobile-card-header">
+            <div>
+                <div class="mobile-card-status execution-error">EXECUTION_ERROR</div>
+            </div>
+            <div class="mobile-card-time">0.01s</div>
+        </div>
+        
+        <div class="mobile-card-title">some syntax error check</div>
+        
+        
+        <div class="mobile-card-error">Traceback (most recent call last):
+  File &#34;/workspace/src/dqdq/backends/base_dataframe_backend.py&#34;, line 88, in _execute_sql
+    df_result = conn.execute(query).pl()
+                ~~~~~~~~~~~~^^^^^^^
+duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECTdgdfg&#34;
+</div>
+        
+        
+        <div class="mobile-card-buttons">
+            
+            
+            
+            <button class="toggle-btn" onclick="toggleMobileDetail(this, 'query')">Details</button>
+            
+        </div>
+        
+        <div class="mobile-detail-content" style="display: none;">
+            <div class="sql-query-content" style="display: none;">SELECTdgdfg * FROM users WHERE id IS NULL</div>
+            <div class="failures-content" style="display: none;">
+                
+            </div>
+        </div>
+    </div>
+    
+    <div class="mobile-card error" data-status="error">
+        <div class="mobile-card-header">
+            <div>
+                <div class="mobile-card-status error">FAILED (critical)</div>
+            </div>
+            <div class="mobile-card-time">0.12s</div>
+        </div>
+        
+        <div class="mobile-card-title">Null ID Check</div>
+        
+        
+        
+        <div class="mobile-card-buttons">
+            
+            <button class="toggle-btn" onclick="toggleMobileDetail(this, 'failures')">Sample Rows</button>
+            
+            
+            
+            <button class="toggle-btn" onclick="toggleMobileDetail(this, 'query')">Details</button>
+            
+        </div>
+        
+        <div class="mobile-detail-content" style="display: none;">
+            <div class="sql-query-content" style="display: none;">SELECT * FROM users WHERE id IS NULL</div>
+            <div class="failures-content" style="display: none;">
+                <table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>id</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>NaN</td>
+    </tr>
+  </tbody>
+</table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mobile-card warning" data-status="warning">
+        <div class="mobile-card-header">
+            <div>
+                <div class="mobile-card-status warning">FAILED (warning)</div>
+            </div>
+            <div class="mobile-card-time">0.01s</div>
+        </div>
+        
+        <div class="mobile-card-title">Null ID Check2</div>
+        
+        
+        
+        <div class="mobile-card-buttons">
+            
+            <button class="toggle-btn" onclick="toggleMobileDetail(this, 'failures')">Sample Rows</button>
+            
+            
+            
+            <button class="toggle-btn" onclick="toggleMobileDetail(this, 'query')">Details</button>
+            
+        </div>
+        
+        <div class="mobile-detail-content" style="display: none;">
+            <div class="sql-query-content" style="display: none;">SELECT * FROM users WHERE id IS NULL</div>
+            <div class="failures-content" style="display: none;">
+                <table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>id</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>NaN</td>
+    </tr>
+  </tbody>
+</table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mobile-card pass" data-status="pass">
+        <div class="mobile-card-header">
+            <div>
+                <div class="mobile-card-status pass">PASSED</div>
+            </div>
+            <div class="mobile-card-time">0.04s</div>
+        </div>
+        
+        <div class="mobile-card-title">NotNull on orders(amount)</div>
+        
+        
+        
+        <div class="mobile-card-buttons">
+            
+            
+            
+        </div>
+        
+        <div class="mobile-detail-content" style="display: none;">
+            <div class="sql-query-content" style="display: none;">None</div>
+            <div class="failures-content" style="display: none;">
+                
+            </div>
+        </div>
+    </div>
+    
+    <div class="mobile-card pass" data-status="pass">
+        <div class="mobile-card-header">
+            <div>
+                <div class="mobile-card-status pass">PASSED</div>
+            </div>
+            <div class="mobile-card-time">0.0s</div>
+        </div>
+        
+        <div class="mobile-card-title">NotNull on orders(amount)</div>
+        
+        
+        
+        <div class="mobile-card-buttons">
+            
+            
+            
+        </div>
+        
+        <div class="mobile-detail-content" style="display: none;">
+            <div class="sql-query-content" style="display: none;">None</div>
+            <div class="failures-content" style="display: none;">
+                
+            </div>
+        </div>
+    </div>
+    
+    <div class="mobile-card pass" data-status="pass">
+        <div class="mobile-card-header">
+            <div>
+                <div class="mobile-card-status pass">PASSED</div>
+            </div>
+            <div class="mobile-card-time">0.0s</div>
+        </div>
+        
+        <div class="mobile-card-title">NotNull on orders(amount)</div>
+        
+        
+        
+        <div class="mobile-card-buttons">
+            
+            
+            
+        </div>
+        
+        <div class="mobile-detail-content" style="display: none;">
+            <div class="sql-query-content" style="display: none;">None</div>
+            <div class="failures-content" style="display: none;">
+                
+            </div>
+        </div>
+    </div>
+    
+    <div class="mobile-card pass" data-status="pass">
+        <div class="mobile-card-header">
+            <div>
+                <div class="mobile-card-status pass">PASSED</div>
+            </div>
+            <div class="mobile-card-time">0.0s</div>
+        </div>
+        
+        <div class="mobile-card-title">NotNull on orders(amount)</div>
+        
+        
+        
+        <div class="mobile-card-buttons">
+            
+            
+            
+        </div>
+        
+        <div class="mobile-detail-content" style="display: none;">
+            <div class="sql-query-content" style="display: none;">None</div>
+            <div class="failures-content" style="display: none;">
+                
+            </div>
+        </div>
+    </div>
+    
+</div>
+
 <script>
     let selectedFilters = [];
 
@@ -596,6 +1046,7 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
             item.classList.toggle('selected', selectedFilters.includes(itemStatus));
         });
 
+        // Filter desktop table rows
         const rows = document.querySelectorAll('table tr.main-row');
         for (let i = 0; i < rows.length; i++) {
             const row = rows[i];
@@ -608,6 +1059,14 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
             row.style.display = visible ? '' : 'none';
             detailRow.style.display = visible && (detailRow.querySelector('.sql-query-content').style.display === 'block' || detailRow.querySelector('.failures-content').style.display === 'block') ? 'table-row' : 'none';
         }
+
+        // Filter mobile cards
+        const cards = document.querySelectorAll('.mobile-card');
+        cards.forEach(card => {
+            const cardStatus = card.getAttribute('data-status');
+            const visible = selectedFilters.length === 0 || selectedFilters.includes(cardStatus);
+            card.style.display = visible ? 'block' : 'none';
+        });
     }
 
     function toggleDetail(btn, type) {
@@ -628,6 +1087,27 @@ duckdb.duckdb.ParserException: Parser Error: syntax error at or near &#34;SELECT
 
         detailRow.style.display =
             queryDiv.style.display === 'block' || failDiv.style.display === 'block' ? 'table-row' : 'none';
+    }
+
+    function toggleMobileDetail(btn, type) {
+        const card = btn.closest('.mobile-card');
+        const detailContent = card.querySelector('.mobile-detail-content');
+        const queryDiv = detailContent.querySelector('.sql-query-content');
+        const failDiv = detailContent.querySelector('.failures-content');
+
+        if (type === 'query') {
+            const shown = queryDiv.style.display === 'block';
+            queryDiv.style.display = shown ? 'none' : 'block';
+            btn.classList.toggle('active', !shown);
+        } else {
+            const shown = failDiv.style.display === 'block';
+            failDiv.style.display = shown ? 'none' : 'block';
+            btn.classList.toggle('active', !shown);
+        }
+
+        // Show/hide the detail content container
+        const hasVisibleContent = queryDiv.style.display === 'block' || failDiv.style.display === 'block';
+        detailContent.style.display = hasVisibleContent ? 'block' : 'none';
     }
 </script>
 </body>

@@ -123,10 +123,10 @@
             width: 150px;
         }
 
-        td.status.pass { color: #22C55E; }
-        td.status.warning { color: #F59E0B; }
-        td.status.error { color: #EF4444; }
-        td.status.execution-error { color: #B91C1C; }
+        td.status.pass { color: #22C55E; font-weight: 500; }
+        td.status.warning { color: #F59E0B; font-weight: 500; }
+        td.status.error { color: #EF4444; font-weight: 500; }
+        td.status.execution-error { color: #B91C1C; font-weight: 500; }
 
         td.time {
             width: 80px;
@@ -224,11 +224,11 @@
         .failures-content th, .failures-content td {
             font-size: 0.9rem;
             font-family: 'Arial', sans-serif;
-            color: #333333;
+            color: #1F2937;
         }
 
         .failures-content th {
-            background-color: #D1D5DB;
+            background-color: #E5E7EB;
             color: #1F2937;
         }
 
@@ -269,20 +269,208 @@
             background: #94A3B8;
         }
 
+        /* Mobile Card Layout */
+        .mobile-cards {
+            display: none;
+        }
+
+        .mobile-card {
+            background: #FFFFFF;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 12px;
+            padding: 16px;
+            border-left: 4px solid transparent;
+        }
+
+        .mobile-card.pass { border-left-color: #22C55E; }
+        .mobile-card.warning { border-left-color: #F59E0B; }
+        .mobile-card.error { border-left-color: #EF4444; }
+        .mobile-card.execution-error { border-left-color: #B91C1C; }
+
+        .mobile-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            gap: 12px;
+        }
+
+        .mobile-card-status {
+            font-size: 0.875rem;
+            font-weight: 500;
+            padding: 4px 8px;
+            border-radius: 4px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .mobile-card-status.pass { 
+            background: transparent; 
+            color: #22C55E; 
+        }
+        .mobile-card-status.warning { 
+            background: transparent; 
+            color: #F59E0B; 
+        }
+        .mobile-card-status.error { 
+            background: transparent; 
+            color: #EF4444; 
+        }
+        .mobile-card-status.execution-error { 
+            background: transparent; 
+            color: #B91C1C; 
+        }
+
+        .mobile-card-time {
+            font-size: 0.75rem;
+            color: #6B7280;
+            font-weight: 500;
+        }
+
+        .mobile-card-title {
+            font-size: 1rem;
+            font-weight: 400;
+            margin-bottom: 8px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            color: #1F2937;
+        }
+
+        .mobile-card-error {
+            font-size: 0.875rem;
+            color: #1F2937;
+            margin-bottom: 12px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            max-width: 100%;
+        }
+
+        .mobile-card-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .mobile-card .toggle-btn {
+            margin-left: 0;
+            font-size: 0.75rem;
+        }
+
+        .mobile-detail-content {
+            margin-top: 12px;
+            border-top: 1px solid #E5E7EB;
+            padding-top: 12px;
+        }
+
+        .mobile-detail-content .sql-query-content {
+            border-top: none;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            overflow-x: auto;
+            color: #1F2937;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        .mobile-detail-content .failures-content {
+            border-radius: 4px;
+            max-height: 150px;
+        }
+
         @media (max-width: 768px) {
-            .summary-metrics {
-                flex-direction: column;
-                gap: 16px;
+            body {
+                margin: 16px;
             }
 
-            /* Allow main table to scroll horizontally on mobile if needed */
+            h1 {
+                font-size: 1.5rem;
+                margin-bottom: 16px;
+            }
+
+            .summary {
+                padding: 12px;
+                margin-bottom: 16px;
+            }
+
+            .summary-metrics {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .summary-item {
+                min-width: auto;
+                padding: 8px;
+            }
+
+            /* Hide table on mobile */
             .table-container {
+                display: none;
+            }
+
+            /* Show mobile cards */
+            .mobile-cards {
+                display: block;
+            }
+
+            /* Ensure error messages don't overflow */
+            .mobile-card-error {
+                word-break: break-word;
+                hyphens: auto;
+            }
+
+            .sql-query-content {
+                font-size: 0.75rem;
+                color: #1F2937;
+                white-space: pre-wrap;
+                word-wrap: break-word;
+                overflow-wrap: break-word;
+                max-width: 100%;
+                box-sizing: border-box;
                 overflow-x: auto;
             }
 
-            td.errors {
-                word-wrap: break-word;
-                overflow-wrap: break-word;
+            .failures-content {
+                font-size: 0.8rem;
+            }
+
+            .failures-content th, .failures-content td {
+                font-size: 0.75rem;
+                padding: 4px 6px;
+                color: #1F2937;
+            }
+
+            .failures-content th {
+                background-color: #E5E7EB;
+                color: #1F2937;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                margin: 12px;
+            }
+
+            .mobile-card {
+                padding: 12px;
+            }
+
+            .mobile-card-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+
+            .mobile-card-buttons {
+                width: 100%;
+            }
+
+            .toggle-btn {
+                flex: 1;
+                text-align: center;
             }
         }
     </style>
@@ -319,6 +507,7 @@
     </div>
 </div>
 
+<!-- Desktop Table View -->
 <div class="table-container">
     <table>
         <tr>
@@ -334,7 +523,6 @@
             <td>
                 <div class="check-cell">
                     <span>{{ result.check.computed_name }}</span>
-
 
                     {% if result|get_status_class in ['error', 'warning'] %}
                     <button class="toggle-btn" onclick="toggleDetail(this, 'failures')">Sample Rows</button>
@@ -360,6 +548,43 @@
     </table>
 </div>
 
+<!-- Mobile Card View -->
+<div class="mobile-cards">
+    {% for result in sorted_results %}
+    <div class="mobile-card {{ result|get_status_class }}" data-status="{{ result|get_status_class }}">
+        <div class="mobile-card-header">
+            <div>
+                <div class="mobile-card-status {{ result|get_status_class }}">{{ result|format_status_text }}</div>
+            </div>
+            <div class="mobile-card-time">{{ result.execution_time | round(2) }}s</div>
+        </div>
+        
+        <div class="mobile-card-title">{{ result.check.computed_name }}</div>
+        
+        {% if result.error_message %}
+        <div class="mobile-card-error">{{ result.error_message }}</div>
+        {% endif %}
+        
+        <div class="mobile-card-buttons">
+            {% if result|get_status_class in ['error', 'warning'] %}
+            <button class="toggle-btn" onclick="toggleMobileDetail(this, 'failures')">Sample Rows</button>
+            {% endif %}
+            
+            {% if result.details is not none %}
+            <button class="toggle-btn" onclick="toggleMobileDetail(this, 'query')">Details</button>
+            {% endif %}
+        </div>
+        
+        <div class="mobile-detail-content" style="display: none;">
+            <div class="sql-query-content" style="display: none;">{{ result.details }}</div>
+            <div class="failures-content" style="display: none;">
+                {{ result.failed_rows|format_failures_table(max_rows) }}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
 <script>
     let selectedFilters = [];
 
@@ -373,6 +598,7 @@
             item.classList.toggle('selected', selectedFilters.includes(itemStatus));
         });
 
+        // Filter desktop table rows
         const rows = document.querySelectorAll('table tr.main-row');
         for (let i = 0; i < rows.length; i++) {
             const row = rows[i];
@@ -385,6 +611,14 @@
             row.style.display = visible ? '' : 'none';
             detailRow.style.display = visible && (detailRow.querySelector('.sql-query-content').style.display === 'block' || detailRow.querySelector('.failures-content').style.display === 'block') ? 'table-row' : 'none';
         }
+
+        // Filter mobile cards
+        const cards = document.querySelectorAll('.mobile-card');
+        cards.forEach(card => {
+            const cardStatus = card.getAttribute('data-status');
+            const visible = selectedFilters.length === 0 || selectedFilters.includes(cardStatus);
+            card.style.display = visible ? 'block' : 'none';
+        });
     }
 
     function toggleDetail(btn, type) {
@@ -405,6 +639,27 @@
 
         detailRow.style.display =
             queryDiv.style.display === 'block' || failDiv.style.display === 'block' ? 'table-row' : 'none';
+    }
+
+    function toggleMobileDetail(btn, type) {
+        const card = btn.closest('.mobile-card');
+        const detailContent = card.querySelector('.mobile-detail-content');
+        const queryDiv = detailContent.querySelector('.sql-query-content');
+        const failDiv = detailContent.querySelector('.failures-content');
+
+        if (type === 'query') {
+            const shown = queryDiv.style.display === 'block';
+            queryDiv.style.display = shown ? 'none' : 'block';
+            btn.classList.toggle('active', !shown);
+        } else {
+            const shown = failDiv.style.display === 'block';
+            failDiv.style.display = shown ? 'none' : 'block';
+            btn.classList.toggle('active', !shown);
+        }
+
+        // Show/hide the detail content container
+        const hasVisibleContent = queryDiv.style.display === 'block' || failDiv.style.display === 'block';
+        detailContent.style.display = hasVisibleContent ? 'block' : 'none';
     }
 </script>
 </body>
