@@ -148,3 +148,48 @@ class UniqueAllExcept(TemplatedCheck):
     def computed_name(self) -> str:
         excluded = ", ".join(self.exclude_columns)
         return self.name or f"{self.__class__.__name__} on {self.table}(excluding: {excluded})"
+
+class IsIn(TemplatedCheck):
+    def __init__(
+        self,
+        column: str,
+        allowed_values: list,
+        table: Optional[str] = None,
+        name: Optional[str] = None,
+        severity: SeverityLevel = SeverityLevel.CRITICAL,
+    ):
+        super().__init__(table, name, severity)
+
+        if not allowed_values:
+            raise ValueError("allowed_values must not be empty")
+
+        self.column = column
+        self.allowed_values = allowed_values
+
+    @property
+    def computed_name(self) -> str:
+        return self.name or f"{self.__class__.__name__} on {self.table}.{self.column} in {self.allowed_values}"
+
+
+class IsBetween(TemplatedCheck):
+    def __init__(
+        self,
+        column: str,
+        lower_bound,
+        upper_bound,
+        table: Optional[str] = None,
+        name: Optional[str] = None,
+        severity: SeverityLevel = SeverityLevel.CRITICAL,
+    ):
+        super().__init__(table, name, severity)
+
+        if lower_bound is None or upper_bound is None:
+            raise ValueError("Both lower_bound and upper_bound must be specified")
+
+        self.column = column
+        self.lower_bound = lower_bound
+        self.upper_bound = upper_bound
+
+    @property
+    def computed_name(self) -> str:
+        return self.name or f"{self.__class__.__name__} on {self.table}.{self.column} between {self.lower_bound} and {self.upper_bound}"
