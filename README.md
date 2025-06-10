@@ -180,47 +180,72 @@ The basic examples above can be extended in multiple ways.
 
 ## Features and Tutorials
 
-Each Feature has its own subsection in the Documentation, linked below.
+Each Feature has its own subsection in the Documentation:
+
+- [Using Multiple Datasets]()
+- [Control Flow Handling]()
+- [Custom Checks]()
+- [Reporting and Customization]()
 
 There you also find corresponding tutorials. For each tutorial the code is also available separately as a Python scrips and as a Juypter Notebook.
 
-### Control Flow
+### Feature: Using Multiple Datasets
 
-[Control Flow]() means controlling the immediate reactions to the check results. For example you might want to only send an email alert to the dev team, when a check flagged as a warning failed, but to the dev team and downstream data teams when a critical check failed.
-
-```python
-# example with pseudo-code
-
-results = validate(...)
-
-if results.any_critical() or results.any_errors():
-    send_email_to_dev_team()
-    send_email_to_downstream_teams()
-elif results.any_warnings()
-    send_email_to_dev_team()
-```
-
-Tutorials:
--  case-by-case [Tutorial \| Python \| Jupyter]
--  custom programmatic [Tutorial \| Python \| Jupyter]
-
-### Multiple Dataframes
-
-Validating [Multiple Dataframes/Tables]() at once is a Feature that other libraries lack.
-It can be used for integrety checks.
+`HyperDQ` allows you to validate multiple dataframes or tables at once, including joins and subqueries. This can be used for integrety checks like the following:
 
 ```python
-results = validate(...,
-                   dfs={"orders": df_orders,
-                         "users": df_users})
+import polars as pl
+
+df_a = pl.DataFrame([{"id": 1}, {"id": 2}, {"id": 3}])
+df_b = pl.DataFrame([{"id": 1}, {"id": 2}, {"id": 4}])
+
+checks = [SQLCheck(
+    name="IDs in A also in B",
+    query="SELECT id FROM a WHERE id NOT IN (SELECT id FROM b)"
+)]
+
+results = validate(
+    backend=PolarsBackend(),
+    checks=checks,
+    dfs={"a": df_a, "b": df_b},
+)
 ```
 
 Tutorial:
 - Multi-dataframe example [Tutorial \| Python \| Jupyter]
 
-### Custom Checks
+### Feature: Control Flow Handling
 
-Likely you will want to check the same properties for multiple dataframes, tables or columns. By defining a Function that returns an `SQLCheck` you can save yourself from copying code.  In case you're worried about the f-String, you likely don't have to, see [here](#what-about-sql-injections).
+[Control Flow]() means implementing different based on check results and their severity.
+
+For example, you might want to:
+-  send an email alert to the dev team, when a set of low severity checks failed, 
+- but send one to the dev team and also to downstream data teams when another set of critical check failed
+
+This is just one out of many workflows `HyperDQ` handles out-of-the-box:
+
+```python
+results = validate(...)
+
+if results.any_critical() or results.any_errors():
+    send_email_to_dev_team(results) # pseudo-code
+    send_email_to_downstream_teams(results) # pseudo-code
+elif results.any_warnings()
+    send_email_to_dev_team(results) # pseudo-code
+```
+
+Another option is to implement your own custom postprocessing. For that `HyperDQ` provides its `ValidationResult` output in several pre-structured formats.
+
+Both are explained in more detail in the [Documentation]() and in the tutorials.
+
+Tutorials:
+-  Control Flow Handling by Result Status and Severity [Tutorial \| Python \| Jupyter]
+-  Custom Programmatic Postprocessing [Tutorial \| Python \| Jupyter]
+-  Overview of Helper methods [Tutorial \| Python \| Jupyter]
+
+### Feature: Custom Checks
+
+Likely you want to check the same type of property for many dataframes, tables or columns. To save yourself from copying code, you can define a function that returns a templated `SQLCheck` like so:
 
 ```python
 def range_check(min: int, max: int, column: str, table: str = "df", **kwargs)-> SQLCheck:
@@ -237,29 +262,156 @@ checks = [
     range_check(min=0, max=100, column="percent")
 ]
 ```
+In case you're worried about the f-String, you likely don't have to, more on that [here](#what-about-sql-injections).
 
-You also have the option to define a `PythonCheck` that executes arbitrary code. More about [Custom Checks]() in the Documentation.
+To execute arbitrary Python code as part of your checks, you can also define a `PythonCheck`. The  usefulness of doing so will very likely be limited to a few special cases, but it's nice to know you have the flexibility if ever needed. To see how, see the tutorial below.
 
 Tutorials:
 - Defining a templated `SQLCheck` as a Function [Tutorial \| Python \| Jupyter]
-- Defining a custom `PythonCheck` Class [Tutorial \| Python \| Jupyter]
+- Using `PythonCheck` for checks with maximum flexibility [Tutorial \| Python \| Jupyter]
 
-### Features and Tutorials
+### Feature: Reporting and Customization
 
-- [Control Flow]()
-    -  case-by-case [Tutorial \| Python \| Jupyter]
-    -  custom programmatic [Tutorial \| Python \| Jupyter]
-- [Multiple Dataframes]()
-    - Multi-dataframe example [Tutorial \| Python \| Jupyter]
-- [Programmatic Postprocessing]()
-    - Custom post-processing [Tutorial \| Python \| Jupyter]
-- [Custom Checks]()
-    - Defining a custom check as a Function [Tutorial \| Python \| Jupyter]
-    - Defining a custom check as a Class [Tutorial \| Python \| Jupyter]
-- [Reporting and Customization]()
-    - Reporting Options for Basic CLI report [Tutorial \| Python \| Jupyter]
-    - Reporting Options for Rich CLI report [Tutorial \| Python \| Jupyter]
-    - Reporting Options for HTML report [Tutorial \| Python \| Jupyter]
+[Reporting and Customization]() is easy to understand but flexibility makes it complex. Since most users prefer simplicity over flexibility, HyperDQ offers default reports in several levels of detail.
+
+```python
+# Sorted from compact and basic-looking to more detailed and visually appealing
+results = validate(...)
+
+# CLI
+print(results)
+
+# CLI report
+print(results.report("compact"))
+print(results.report("summary")) # default detail level
+print(results.report("full"))
+print(results.report("failures"))
+print(results.report("statuses"))
+print(results.report(tz="CET")) # when not using UTC
+print(results.report(title="CET")) # when not using UTC
+
+# Rich CLI report
+results.print_report()
+results.print_custom_report(config=ReportConfig()) # see Docs or Tutorial
+
+# HTML report
+html_report = generate_html_report(results)
+```
+
+If you want to customize your DQ reports, you can check out the [Documentation]() or these. The following should also give you an idea.
+
+```
+@dataclass
+class ReportConfig:
+    title: Optional[str] = None
+    timezone: str = "UTC"
+    show_header: bool = True
+    show_summary: bool = True
+    show_checks: bool = True
+    show_details: bool = False
+    show_passed: bool = True
+    show_failed: bool = True
+    show_errors: bool = True
+    show_execution_times: bool = False
+    max_sample_rows: int = 3
+    compact_mode: bool = False
+    use_emojis: bool = True
+    use_rich: bool = True
+```
+
+Tutorials:
+- Reporting Options for Basic CLI report [Tutorial \| Python \| Jupyter]
+- Reporting Options for Rich CLI report [Tutorial \| Python \| Jupyter]
+- Reporting Options for HTML report [Tutorial \| Python \| Jupyter]
+
+# List of built-in checks
+
+You could implement your checks just using the `SQLCheck` since it offers the same flexibility that SQL does. For convenienve `HyperDQ` also offers the following built-in and unit-tested checks.
+
+The examples show the single df use case. For multi-df or remote use cases they are almost the same, just add the `table=` argument. Only `SQLCheck` never needs a `table=` argument.
+
+
+ Check | Description | Example (single df)
+---|---|---
+ `SQLCheck` | Any SQL statement. Check is considered as failed if at least one row is returned. | SQLCheck(query="SELECT...")
+ `SQLFilter` | Like `SQLCheck` but saves some typing: `SELECT * FROM df/table WHERE {expr}` | SQLFilter(expr="col_name < 0")
+ `Unique` (single column) | Each value in row should be unique | Unique(column="")
+ `Unique` (multiple columns) | Combination of columns should be unique | Unique(columns=["", ...])
+ `UniqueAll` | No duplicated row |  UniqueAll()
+ `UniqueAllExcept` | No duplicated row when looking at all but the excluded columns | UniqueAllExcept(exclude_columns=["",...])
+ `NotNull` | Column should not have missing values | NotNull(column="")
+ `NotNullAnd` | Combination of columns should have at least one non-NULL value | NotNullAnd(columns=["",...])
+ `NotNullOr` | Combination of columns should not have a single non-NULL value | NotNullOr(columns=["",...])
+ 
+# FAQ
+
+## Which SQL dialect is being used?
+
+For Pandas and Polars it's [DuckDB](https://duckdb.org/docs/stable/sql/query_syntax/select).
+For all others it's the native dialect, .i.e. for Pyspark it's [Spark SQL](https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/index.html), for Postgres it's postgresQL etc.
+
+For a complete list, see this page (insert link) on supported dataframes and other backends.
+
+## I only use Pandas. Will dqdq install Pyspark?
+
+No. `dqdq` works across many dataset types but avoids installing unneeded dependencies. 
+
+When you try to use a `Backend` for which dependencies are missing in your Python environment, you will get a custom error saying that you need to install them first.
+
+## Can I mix different Backend types as part of the same test run?
+
+No, but you can reuse the same checks you already wrote by simply changing the argument given in `validate(backend="<other backend type>")`. See (insert link) for the list of supported dataset types.
+
+## What about SQL injections?
+
+The short answer:
+- using this library for ETL pipelines and data workflows: ✅ 
+- using this library for web applications: ❌
+
+For more on this topic, read the following.
+
+# Roadmap
+
+- Documentation for concepts, library structure (diagram)
+- Documentation for implementing custom checks
+- Unit Tests
+- E2E Tests
+- Parameter für "Fail early"
+    - -> "not executed" für Checks, die nicht mehr ausgeführt wurden in Report
+- Helper for unit testing the checks
+- Built-in checks:
+    - IsIn()
+    - IsBetween()
+    - CountByGroup(name="",
+               group_by=["",
+                        ""],
+               min_count=0,
+               max_count=9)
+- Cutoff per check (static_number or percent_of_rows)
+- Implement custom PythonCheck
+
+# Documentation
+
+[https://dmschauer.github.io/dqdq/](https://dmschauer.github.io/dqdq/)
+
+# Issues
+
+Please [create an issue](https://github.com/dmschauer/dqdq/issues) if you have ideas for improvement!
+
+# Contributing
+
+Contributions welcome. See [CONTRIBUTING.md](CONTRIBUTING.md)
+
+# License
+
+All rights reserved. See [LICENSE](LICENSE)
+
+
+
+
+
+
+
 
 ## Control Flow
 
@@ -398,87 +550,3 @@ results = validate(backend=PolarsBackend(),
                         "sys_b": df_system_b,
                     })
 ```
-
-# List of built-in checks
-
-Arguably the most important check is the `SQLCheck`. It allows you to use raw SQL on your dataframes, so that you are not limited in what you can test. You can always fall back on it when you need to. No chance of getting 95% there and then realizing that your library of choice requires a weird workaround for things that should be easy.
-
-You can also define your own templated checks as shown here (insert link).
-
-For convenienve HyperDQ also offers the following built-in and unit-tested checks. The examples show the single df use case. For multi-df or remote use cases you also need to specify `table=` for each one.
-
-
- Check | Description | Example (single df)
----|---|---
- `SQLCheck` | Any SQL statement. Check is considered as failed if at least one row is returned. | SQLCheck(query="SELECT...")
- `SQLFilter` | Like `SQLCheck` but saves some typing: `SELECT * FROM df/table WHERE {expr}` | SQLFilter(expr="col_name < 0")
- `Unique` (single column) | Each value in row should be unique | Unique(column="")
- `Unique` (multiple columns) | Combination of columns should be unique | Unique(columns=["", ...])
- `UniqueAll` | No duplicated row |  UniqueAll()
- `UniqueAllExcept` | No duplicated row when looking at all but the excluded columns | UniqueAllExcept(exclude_columns=["",...])
- `NotNull` | Column should not have missing values | NotNull(column="")
- `NotNullAnd` | Combination of columns should have at least one non-NULL value | NotNullAnd(columns=["",...])
- `NotNullOr` | Combination of columns should not have a single non-NULL value | NotNullOr(columns=["",...])
- 
-# FAQ
-
-## Which SQL dialect is being used?
-
-For Pandas and Polars it's [DuckDB](https://duckdb.org/docs/stable/sql/query_syntax/select).
-For all others it's the native dialect, .i.e. for Pyspark it's [Spark SQL](https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/index.html), for Postgres it's postgresQL etc.
-
-For a complete list, see this page (insert link) on supported dataframes and other backends.
-
-## I only use Pandas. Will dqdq install Pyspark?
-
-No. `dqdq` works across many dataset types but avoids installing unneeded dependencies. 
-
-When you try to use a `Backend` for which dependencies are missing in your Python environment, you will get a custom error saying that you need to install them first.
-
-## Can I mix different Backend types as part of the same test run?
-
-No, but you can reuse the same checks you already wrote by simply changing the argument given in `validate(backend="<other backend type>")`. See (insert link) for the list of supported dataset types.
-
-## What about SQL injections?
-
-The short answer:
-- using this library for ETL pipelines and data workflows: ✅ 
-- using this library for web applications: ❌
-
-For more on this topic, read the following.
-
-# Roadmap
-
-- Documentation for concepts, library structure (diagram)
-- Documentation for implementing custom checks
-- Unit Tests
-- E2E Tests
-- Parameter für "Fail early"
-    - -> "not executed" für Checks, die nicht mehr ausgeführt wurden in Report
-- Helper for unit testing the checks
-- Built-in checks:
-    - IsIn()
-    - IsBetween()
-    - CountByGroup(name="",
-               group_by=["",
-                        ""],
-               min_count=0,
-               max_count=9)
-- Cutoff per check (static_number or percent_of_rows)
-- Implement custom PythonCheck
-
-# Documentation
-
-[https://dmschauer.github.io/dqdq/](https://dmschauer.github.io/dqdq/)
-
-# Issues
-
-Please [create an issue](https://github.com/dmschauer/dqdq/issues) if you have ideas for improvement!
-
-# Contributing
-
-Contributions welcome. See [CONTRIBUTING.md](CONTRIBUTING.md)
-
-# License
-
-All rights reserved. See [LICENSE](LICENSE)
