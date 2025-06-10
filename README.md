@@ -26,7 +26,13 @@
 </a>
 </p>
 
-This library is made by data practicioners for data practicioners. It puts the developer experience first by offering simplicity, flexibility and comprehensive documentation. Part of it is this comparison with other data quality libraries.
+**Documentation:** [https://dmschauer.github.io/dqdq/](https://dmschauer.github.io/dqdq/)
+
+
+**Source Code:** (insert link)
+___
+
+HyperDQ is made by data practicioners for data practicioners. It puts the developer experience first by offering simplicity, flexibility and comprehensive documentation. Part of it is this comparison with other data quality libraries.
 
 # Support
 
@@ -50,12 +56,12 @@ This library is made by data practicioners for data practicioners. It puts the d
 # Features
 
 - Developer experience first
-    - Simple API
-    - Flexibile checks
+    - Simple API, allowing you to speed up development
+    - Flexibile checks, no getting stuck on edge cases
     - Error messages that actually tell you what's wrong
 - Data Quality Tests
     - Using your own SQL queries, as simple or as complex as required
-    - Built-in checks (`Unique`, `NotNull`,...). See [complete list](#list-of-built-in-checks) below.
+    - Built-in checks (`Unique`, `NotNull`,...), [complete list](#list-of-built-in-checks) below
     - Templating your own checks in a minute
 - Multi-dataset support
     - Compare multiple datasets for integrity checks
@@ -78,6 +84,8 @@ pip install dqdq
 ```zsh
 uv add dqdq
 ```
+
+See also [Dependencies](#Dependencies)
 
 # Basic Usage
 
@@ -245,7 +253,7 @@ Tutorials:
 
 ### Feature: Custom Checks
 
-Likely you want to check the same type of property for many dataframes, tables or columns. To save yourself from copying code, you can define a function that returns a templated `SQLCheck` like so:
+Likely you want to check the same type of property for many dataframes, tables or columns. To minimize code duplication, define a factory function that returns a templated `SQLCheck`, like so:
 
 ```python
 def range_check(min: int, max: int, column: str, table: str = "df", **kwargs)-> SQLCheck:
@@ -264,7 +272,7 @@ checks = [
 ```
 In case you're worried about the f-String, you likely don't have to, more on that [here](#what-about-sql-injections).
 
-To execute arbitrary Python code as part of your checks, you can also define a `PythonCheck`. The  usefulness of doing so will very likely be limited to a few special cases, but it's nice to know you have the flexibility if ever needed. To see how, see the tutorial below.
+To execute arbitrary Python code as part of your checks, you can also define a `PythonCheck`. You likely won't need that. It's just nice to know that you have the flexibility if ever needed. To see how to use it, see the tutorial below.
 
 Tutorials:
 - Defining a templated `SQLCheck` as a Function [Tutorial \| Python \| Jupyter]
@@ -328,8 +336,7 @@ Tutorials:
 
 You could implement your checks just using the `SQLCheck` since it offers the same flexibility that SQL does. For convenienve `HyperDQ` also offers the following built-in and unit-tested checks.
 
-The examples show the single df use case. For multi-df or remote use cases they are almost the same, just add the `table=` argument. Only `SQLCheck` never needs a `table=` argument.
-
+The examples shown are for the single df use case. For multi-df or remote use cases they are almost the same, just add the `table=` argument. Only `SQLCheck` never needs a `table=` argument. Also see [`examples/checks`](examples/checks) for example implementations. 
 
  Check | Description | Example (single df)
 ---|---|---
@@ -390,9 +397,18 @@ For more on this topic, read the following.
 - Cutoff per check (static_number or percent_of_rows)
 - Implement custom PythonCheck
 
-# Documentation
+# Dependencies
 
-[https://dmschauer.github.io/dqdq/](https://dmschauer.github.io/dqdq/)
+Explained in detail [here](insert link).
+
+To get started:
+- `pip install hyperdq`
+- `pip install hyperdq[pandas]`
+- `pip install hyperdq[pyspark]`
+- `pip install hyperdq`
+
+Note: Make sure you put "hyperdq[pyspark]" in quotes to ensure it works in all terminals.
+
 
 # Issues
 

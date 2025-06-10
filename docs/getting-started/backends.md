@@ -12,3 +12,5 @@ Data that resides in datalakes and databases though doesn't need to be loaded in
 
 This is the list of supported Backends:
 
+
+Note: Make sure you put "hyperdq[pyspark]" in quotes to ensure it works in all terminals.

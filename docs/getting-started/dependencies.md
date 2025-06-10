@@ -17,3 +17,4 @@ markupsafe | Generating HTML reports (insert link to docs)
 sqlparse | Generating HTML reports (formatting SQL queries within)
 
 
+Note: Make sure you put "hyperdq[pyspark]" in quotes to ensure it works in all terminals.
