@@ -1,11 +1,11 @@
 import traceback
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Any
+from typing import Any, Union
 
 import duckdb
 
-from ..checks import NotNull, NotNullAnd, NotNullOr, SQLCheck, Unique, UniqueAll, UniqueAllExcept, BaseCheck, TemplatedCheck
+from ..checks import NotNull, NotNullAnd, NotNullOr, SQLCheck, Unique, UniqueAll, UniqueAllExcept, BaseCheck, TemplatedCheck, IsIn, IsBetween
 from ..results import CheckResult, SpecificCheckResult
 from .base import DataFrameBackend
 
@@ -147,6 +147,30 @@ class DuckDBMixin(SQLBackendMixin):
             ORDER BY count_occurence DESC
         """
         return cls._execute_sql(query, dfs={"df": df}, details=query)
+    
+    @classmethod
+    def _run_is_in(cls, df: Any, column: str, allowed_values: list[Any]) -> SpecificCheckResult:
+        """Find values in `column` that are NOT in `allowed_values`."""
+        # Escape values appropriately (assumes primitives, otherwise extend)
+        value_list = ", ".join(repr(v) for v in allowed_values)
+        query = f"""
+            SELECT DISTINCT "{column}"
+            FROM df
+            WHERE "{column}" NOT IN ({value_list})
+        """
+        return cls._execute_sql(query, dfs={"df": df}, details=query)
+
+    @classmethod
+    def _run_is_between(cls, df: Any, column: str, lower: Union[int, float], upper: Union[int, float]) -> SpecificCheckResult:
+        """Find values in `column` outside the [lower, upper] range."""
+        # Use repr for basic types, adapt if you expect datetime/strings
+        query = f"""
+            SELECT *
+            FROM df
+            WHERE "{column}" < {(lower)} OR "{column}" > {repr(upper)}
+        """
+        return cls._execute_sql(query, dfs={"df": df}, details=query)
+
 
 class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
     """Base class for DataFrame backends that use DuckDB for SQL operations."""
@@ -176,6 +200,10 @@ class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
             result = self._run_unique_all_columns(dfs[table])
         elif isinstance(check, UniqueAllExcept):
             result = self._run_unique_except(dfs[table], check.exclude_columns)
+        elif isinstance(check, IsIn):
+            result = self._run_is_in(dfs[table], column=check.column, allowed_values=check.allowed_values)
+        elif isinstance(check, IsBetween):
+            result = self._run_is_between(dfs[table], column=check.column, lower=check.lower_bound, upper=check.upper_bound)
         else:
             raise NotImplementedError(f"Unsupported check type: {type(check)}")
 

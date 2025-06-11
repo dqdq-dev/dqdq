@@ -32,11 +32,13 @@
 **Source Code:** (insert link)
 ___
 
-HyperDQ is made by data practicioners for data practicioners. It puts the developer experience first by offering simplicity, flexibility and comprehensive documentation. Part of it is this comparison with other data quality libraries.
+HyperDQ is made by data practicioners for data practicioners. It puts the developer experience first by offering simplicity, flexibility and comprehensive documentation.
+
+This page compares it with other data quality libraries.
 
 # Support
 
-`HyperDQ` works with Dataframes (in-memory) as well as remote data sources (without loading data into memory). See (insert link) for details.
+`HyperDQ` works with Dataframes (in-memory) as well as remote data sources (without loading data into memory). See the docs (insert link) or examples (insert link) for details on supported backends.
 
 
  Support | Type | API 
@@ -85,8 +87,6 @@ pip install dqdq
 uv add dqdq
 ```
 
-See also [Dependencies](#Dependencies)
-
 # Basic Usage
 
 Workflow:
@@ -122,7 +122,7 @@ from dqdq.backends import PolarsBackend
 checks = [
     NotNull(column='id'),
     Unique(column='id'),
-    SQLCheck(query="SELECT * FROM df WHERE amount < 0"),
+    SQLCheck(query="SELECT * FROM df WHERE amount < 0"), # full SQL support!
 ]
 
 # 2. Run Checks
@@ -138,17 +138,34 @@ print(f"Did all checks pass? {results.all_passed()}")
 ```
 
 > [!IMPORTANT]
-> HyperDQ works with this convention:
-> A check passes if the SQL query returns 0 rows.
-> If it returns any rows, the check has failed.
+> `SQLCheck` follows this convention:
+> A check passes if it returns 0 rows.
+> If it returns any rows, it fails.
 
-To get a report, choose one you like.
 
-For more info on Reports and customization, see the Documentation (insert link).
+> [!INFO]
+> The [List of all built-in checks ](#list-of-built-in-checks) is linked below.
+
+
+After you have onbtained a `ValidationResult`, you can effortlessly generate reports in several levels of detail.
+
+For more info on Reports and Customization, see [this section](#feature-reporting-and-customization).
+
+```python
+# (optional) 3. a) Create Report (CLI, basic looking)
+print(results.report())
+print(results.report("summary"))
+print(results.report("full"))
+```
+
+```python
+# (optional) 3. b) Create Report (CLI, fancy looking)
+results.print_report()
+```
 
 
 ```python
-# (optional) 3. a) Create Report (HTML file)
+# (optional) 3. c) Create Report (HTML file)
 from dqdq.reporting import generate_html_report
 
 html_report = generate_html_report(results)
@@ -161,26 +178,16 @@ print(html_report)
 # </html>
 # File can be opened in browser or sent as email content, attachement...
 ```
+
 ![](docs/img/validation_report.png "Python Data Quality Validation Report")
 
 You can dynamically toggle the "Details" and "Sample Rows" buttons to display more information.
-
-```python
-# (optional) 3. b) Create Report (CLI, basic looking)
-print(results.report())
-```
-
-```python
-# (optional) 3. c) Create Report (CLI, fancy looking)
-results.print_report()
-```
 
 # Examples
 
 You can for example check these Examples:
 - In [`examples/backends`](examples/backends) you find an example for using each dataframe or remote backend
 - In [`examples/checks`](examples/checks) you find an example for using each built-in check
-    - TODO: make example for single_df.py (Polars) and multi_df.py (Polars) + .ipynb versions
 
 # Advanced Usage
 
@@ -290,23 +297,30 @@ results = validate(...)
 print(results)
 
 # CLI report
+print(results.report())
 print(results.report("compact"))
-print(results.report("summary")) # default detail level
+print(results.report("summary")) # default
 print(results.report("full"))
 print(results.report("failures"))
 print(results.report("statuses"))
 print(results.report(tz="CET")) # when not using UTC
-print(results.report(title="CET")) # when not using UTC
+print(results.report(title="My title"))
 
 # Rich CLI report
 results.print_report()
+results.print_report("compact")
+results.print_report("full")
+results.print_report("failures")
+results.print_report("statuses")
+results.print_report(tz="CET")
+results.print_report(title="My title")
 results.print_custom_report(config=ReportConfig()) # see Docs or Tutorial
 
 # HTML report
 html_report = generate_html_report(results)
 ```
 
-If you want to customize your DQ reports, you can check out the [Documentation]() or these. The following should also give you an idea.
+If you want to customize your DQ reports, you can check out the [Documentation]() or the tutorials below. The following should also give you an idea.
 
 ```
 @dataclass
@@ -372,10 +386,10 @@ No, but you can reuse the same checks you already wrote by simply changing the a
 ## What about SQL injections?
 
 The short answer:
-- using this library for ETL pipelines and data workflows: ✅ 
-- using this library for web applications: ❌
+- using this library for ETL pipelines and data workflows ✅ 
+- using this library for web applications ❌
 
-For more on this topic, read the following.
+For more on this topic, you can read this (insert link).
 
 # Roadmap
 
