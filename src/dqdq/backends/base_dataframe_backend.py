@@ -5,7 +5,7 @@ from typing import Any, Union
 
 import duckdb
 
-from ..checks import NotNull, NotNullAnd, NotNullOr, SQLCheck, Unique, UniqueAll, UniqueAllExcept, BaseCheck, TemplatedCheck, IsIn, IsBetween
+from ..checks import NotNull, NotNullAnd, NotNullOr, SQLCheck, Unique, UniqueAll, UniqueAllExcept, BaseCheck, TemplatedCheck, IsIn, IsBetween, PythonCheck
 from ..results import CheckResult, SpecificCheckResult
 from .base import DataFrameBackend
 
@@ -204,6 +204,8 @@ class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
             result = self._run_is_in(dfs[table], column=check.column, allowed_values=check.allowed_values)
         elif isinstance(check, IsBetween):
             result = self._run_is_between(dfs[table], column=check.column, lower=check.lower_bound, upper=check.upper_bound)
+        elif isinstance(check, PythonCheck):
+            result = self._run_python_check(check, dfs)
         else:
             raise NotImplementedError(f"Unsupported check type: {type(check)}")
 
@@ -216,6 +218,93 @@ class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
             error_message=result.error_message,
             details=result.details,
         )
+
+    def _run_python_check(self, check: PythonCheck, dfs: dict[str, Any]) -> SpecificCheckResult:
+        """Execute a PythonCheck and return the result."""
+        df_result = None
+        error_message = None
+        details = None
+        
+        try:
+            # Determine which dataframe to pass to the function
+            if check.table:
+                if check.table not in dfs:
+                    raise ValueError(f"Table '{check.table}' not found in provided dataframes")
+                target_df = dfs[check.table]
+            else:
+                # If no table specified, pass the first dataframe or all dataframes
+                if len(dfs) == 1:
+                    target_df = next(iter(dfs.values()))
+                else:
+                    # Pass all dataframes as a dict if multiple tables
+                    target_df = dfs
+            
+            # Execute the user's check function
+            result = check.check_function(target_df)
+            
+            # Handle different return types
+            if isinstance(result, tuple) and len(result) == 2:
+                # Tuple of (dataframe/boolean, details)
+                check_result, details = result
+                if isinstance(check_result, bool):
+                    # Boolean result - create empty dataframe for pass, or error for fail
+                    if check_result:
+                        # Check passed - empty result dataframe
+                        import polars as pl
+                        df_result = pl.DataFrame()
+                    else:
+                        # Check failed - we need to indicate failure but don't have specific rows
+                        # Create a simple indicator dataframe
+                        import polars as pl
+                        df_result = pl.DataFrame({"check_failed": [True]})
+                else:
+                    # Dataframe result
+                    df_result = self._convert_to_polars(check_result)
+            elif isinstance(result, bool):
+                # Simple boolean result
+                if result:
+                    # Check passed - empty result dataframe
+                    import polars as pl
+                    df_result = pl.DataFrame()
+                else:
+                    # Check failed - create indicator dataframe
+                    import polars as pl
+                    df_result = pl.DataFrame({"check_failed": [True]})
+            else:
+                # Assume it's a dataframe containing failed rows
+                df_result = self._convert_to_polars(result)
+                
+        except Exception as e:
+            error_message = f"PythonCheck execution failed: {str(e)}\n{traceback.format_exc()}"
+        
+        return SpecificCheckResult(df_result=df_result, error_message=error_message, details=details)
+    
+    def _convert_to_polars(self, df: Any):
+        """Convert various dataframe types to Polars DataFrame."""
+        import polars as pl
+        
+        if df is None:
+            return pl.DataFrame()
+        
+        # If it's already a Polars DataFrame, return as-is
+        if isinstance(df, pl.DataFrame):
+            return df
+        
+        # Try to convert from pandas
+        try:
+            import pandas as pd
+            if isinstance(df, pd.DataFrame):
+                return pl.from_pandas(df)
+        except ImportError:
+            pass
+        
+        # Try to convert from other formats
+        try:
+            # This will handle many common dataframe types
+            return pl.DataFrame(df)
+        except Exception:
+            # If all else fails, create an empty dataframe
+            return pl.DataFrame()
 
     @abstractmethod
     def _run_not_null(self, df: Any, column: str) -> SpecificCheckResult:
