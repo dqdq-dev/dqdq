@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Any, Optional, Union
 
 import duckdb
+import polars as pl
 
 from ..checks import (
     BaseCheck,
@@ -285,13 +286,10 @@ class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
                     # Boolean result - create empty dataframe for pass, or error for fail
                     if check_result:
                         # Check passed - empty result dataframe
-                        import polars as pl
-
                         df_result = pl.DataFrame()
                     else:
                         # Check failed - we need to indicate failure but don't have specific rows
                         # Create a simple indicator dataframe
-                        import polars as pl
 
                         df_result = pl.DataFrame({"check_failed": [True]})
                 else:
@@ -301,13 +299,9 @@ class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
                 # Simple boolean result
                 if result:
                     # Check passed - empty result dataframe
-                    import polars as pl
-
                     df_result = pl.DataFrame()
                 else:
                     # Check failed - create indicator dataframe
-                    import polars as pl
-
                     df_result = pl.DataFrame({"check_failed": [True]})
             else:
                 # Assume it's a dataframe containing failed rows
@@ -320,8 +314,6 @@ class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
 
     def _convert_to_polars(self, df: Any) -> Any:
         """Convert various dataframe types to Polars DataFrame."""
-        import polars as pl
-
         if df is None:
             return pl.DataFrame()
 

@@ -3,10 +3,12 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from dqdq.backend.PandasBackend import PandasBackend
-from dqdq.backends import AthenaBackend, DataFrameBackend
-from dqdq.checks import BaseCheck, BetweenCheck, CheckResult, NotNull, SeverityLevel, SQLCheck, Uniqueness, check_sql
-from dqdq.core import validate_checks
+from dqdq import validate
+from dqdq.backends.athena_backend import AthenaBackend
+from dqdq.backends.base_dataframe_backend import DataFrameBackend
+from dqdq.backends.pandas_backend import PandasBackend
+from dqdq.checks import BaseCheck, IsBetween, NotNull, SeverityLevel, SQLCheck, Unique
+from dqdq.results import CheckResult
 
 
 class MockCheck(BaseCheck):
@@ -95,7 +97,7 @@ def test_PandasBackend_initializeWithWrongDatatype_df_throwsException(sample_dfs
 
 # TODO: "need to specify which df when validating multiple dfs"
 # pandas_backend = PandasBackend(df=...)
-# validate_checks(checks, pandas_backend)
+# validate(checks, pandas_backend)
 #   for check in checks
 #     pandas_backend.proof_check()
 #        "need to specify which df when validating multiple dfs"
@@ -130,32 +132,31 @@ def test_PandasBackend_initializeWithWrongDatatype_df_throwsException(sample_dfs
 #     SQLCheck(query="select * from df"),
 #     too_high_amount(col="amount"),
 # ]
-# validate_checks(pandas_backend, checks=checks)
+# validate(pandas_backend, checks=checks)
 
 
 @pytest.mark.skip("athena remote")
 def test_pandas_valid(pandas_backend):
     valid_checks = [MockCheck("users"), MockCheck(table_name="orders")]
-    validate_checks(valid_checks, pandas_backend)
+    validate(valid_checks, pandas_backend)
 
 
 def test_pandas_invalid(pandas_backend):
     try:
         invalid_checks = [MockCheck(table_name="users"), MockCheck(table_name="nonexistent_table")]
-        validate_checks(invalid_checks, pandas_backend)
+        validate(invalid_checks, pandas_backend)
     except ValueError as e:
         print(f"Expected error: {e}")
 
 
 def test_pandas_mychecks(pandas_backend):
     mychecks = [
-        check_sql(query="select * from users where id > 1", name="my SQL check"),
         SQLCheck(query="select * from users where id <= 1"),
         SQLCheck(query="select * from users where id == 1000"),
         NotNull(columns=["id"], table="users"),
         NotNull(columns=["id"], table="orders"),
     ]
-    results = validate_checks(mychecks, pandas_backend)
+    results = validate(mychecks, pandas_backend)
     print(results)
 
 
@@ -167,10 +168,10 @@ def test_pandas_mychecks_single(sample_dfs_pandas):
         NotNull(columns=["id"]),
         NotNull(columns=["name"], table="df", severity=SeverityLevel.WARNING),
         NotNull(columns=["id", "name"]),
-        BetweenCheck(column="id", lower_bound=-5, upper_bound=1),
-        Uniqueness(columns=["id"]),
+        IsBetween(column="id", lower_bound=-5, upper_bound=1),
+        Unique(columns=["id"]),
     ]
-    results = validate_checks(mychecks, pandas_backend_single)
+    results = validate(mychecks, pandas_backend_single)
     print(results)
     report = results.to_html_report(max_rows=100, title="yo")
     with open("pandas_single.html", "w") as f:
@@ -179,15 +180,14 @@ def test_pandas_mychecks_single(sample_dfs_pandas):
 
 def test_generate_html_report_generatesOutput(pandas_backend):
     mychecks = [
-        check_sql(query="select * from users where id > 1", name="my SQL check"),
         SQLCheck(query="select * from users where id <= 1", severity=SeverityLevel.WARNING),
         SQLCheck(query="select * from users where id == 1000"),
         NotNull(columns=["id"], table="users"),
         NotNull(columns=["amount"], table="orders"),
-        BetweenCheck(column="id", lower_bound=-5, upper_bound=1, table="users"),
-        Uniqueness(columns=["id"], table="users"),
+        IsBetween(column="id", lower_bound=-5, upper_bound=1, table="users"),
+        Unique(columns=["id"], table="users"),
     ]
-    results = validate_checks(checks=mychecks, backend=pandas_backend)
+    results = validate(checks=mychecks, backend=pandas_backend)
     report = results.to_html_report(max_rows=100)
     with open("polars_unique.html", "w") as f:
         f.write(report)
@@ -258,7 +258,7 @@ def test_athena_connections():
     # athena_prod = AthenaBackend(session=prod_session)
 
     # Any checks can be passed to remote backends
-    # validate_checks([MockCheck("any_table")], athena_default)
+    # validate([MockCheck("any_table")], athena_default)
 
 
 def test_():

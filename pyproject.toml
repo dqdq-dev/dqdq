@@ -106,7 +106,11 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-filterwarnings = ["ignore::DeprecationWarning:pyspark.*"]
+filterwarnings = [
+    "ignore::DeprecationWarning:pyspark.*",
+    "ignore::DeprecationWarning:botocore.auth",
+]
+
 
 [tool.ruff]
 target-version = "py39"

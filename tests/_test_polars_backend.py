@@ -1,9 +1,10 @@
 import polars as pl
 import pytest
+from polars.testing import assert_frame_equal
 
-from src.dqdq.functional.backends.polars_backend import _run_not_null, _run_unique
-from src.dqdq.functional.checks import NotNull, Unique
-from src.dqdq.functional.validate import validate
+from dqdq.backends.polars_backend import PolarsBackend
+from dqdq.checks import NotNull, Unique
+from dqdq.validate import validate
 
 
 @pytest.fixture
@@ -27,18 +28,21 @@ def sampleDfNoNulls():
 def testRunNotNull_WithNullValues_ReturnsRowsWithNulls(sampleDf):
     # Arrange
     expected = pl.DataFrame({"id": [None], "name": ["Bob"]})
+    polars_backend = PolarsBackend()
 
     # Act
-    result = _run_not_null(sampleDf, "id")
+    result = polars_backend._run_not_null(sampleDf, "id")
 
     # Assert
-    pl.testing.assert_frame_equal(result.df_result, expected)
+    assert_frame_equal(result.df_result, expected)
 
 
 def testRunNotNull_WithNullValues_HasNoError(sampleDf):
     # Arrange
+    polars_backend = PolarsBackend()
+
     # Act
-    result = _run_not_null(sampleDf, "id")
+    result = polars_backend._run_not_null(sampleDf, "id")
 
     # Assert
     assert result.error_message is None
@@ -46,8 +50,10 @@ def testRunNotNull_WithNullValues_HasNoError(sampleDf):
 
 def testRunNotNull_WithNullValues_HasNoDetails(sampleDf):
     # Arrange
+    polars_backend = PolarsBackend()
+
     # Act
-    result = _run_not_null(sampleDf, "id")
+    result = polars_backend._run_not_null(sampleDf, "id")
 
     # Assert
     assert result.details is None
@@ -55,8 +61,10 @@ def testRunNotNull_WithNullValues_HasNoDetails(sampleDf):
 
 def testRunNotNull_WithInvalidColumn_ReturnsNoneDataframe(sampleDfNoNulls):
     # Arrange
+    polars_backend = PolarsBackend()
+
     # Act
-    result = _run_not_null(sampleDfNoNulls, "invalid_col")
+    result = polars_backend._run_not_null(sampleDfNoNulls, "invalid_col")
 
     # Assert
     assert result.df_result is None
@@ -64,8 +72,10 @@ def testRunNotNull_WithInvalidColumn_ReturnsNoneDataframe(sampleDfNoNulls):
 
 def testRunNotNull_WithInvalidColumn_ReturnsErrorMessage(sampleDfNoNulls):
     # Arrange
+    polars_backend = PolarsBackend()
+
     # Act
-    result = _run_not_null(sampleDfNoNulls, "invalid_col")
+    result = polars_backend._run_not_null(sampleDfNoNulls, "invalid_col")
 
     # Assert
     assert "ColumnNotFoundError" in result.error_message
@@ -74,18 +84,21 @@ def testRunNotNull_WithInvalidColumn_ReturnsErrorMessage(sampleDfNoNulls):
 def testRunUnique_WithDuplicateIds_ReturnsDuplicateRows(sampleDfWithDuplicates):
     # Arrange
     expected = pl.DataFrame({"id": [1], "count": [2]})
+    polars_backend = PolarsBackend()
 
     # Act
-    result = _run_unique(sampleDfWithDuplicates, ["id"])
+    result = polars_backend._run_unique(sampleDfWithDuplicates, ["id"])
 
     # Assert
-    pl.testing.assert_frame_equal(result.df_result, expected)
+    assert_frame_equal(result.df_result, expected)
 
 
 def testRunUnique_WithDuplicateIds_HasNoError(sampleDfWithDuplicates):
     # Arrange
+    polars_backend = PolarsBackend()
+
     # Act
-    result = _run_unique(sampleDfWithDuplicates, ["id"])
+    result = polars_backend._run_unique(sampleDfWithDuplicates, ["id"])
 
     # Assert
     assert result.error_message is None
@@ -93,8 +106,10 @@ def testRunUnique_WithDuplicateIds_HasNoError(sampleDfWithDuplicates):
 
 def testRunUnique_WithDuplicateIds_HasQueryDetails(sampleDfWithDuplicates):
     # Arrange
+    polars_backend = PolarsBackend()
+
     # Act
-    result = _run_unique(sampleDfWithDuplicates, ["id"])
+    result = polars_backend._run_unique(sampleDfWithDuplicates, ["id"])
 
     # Assert
     assert "SELECT id, COUNT(*) AS count" in result.details
@@ -109,7 +124,7 @@ def testValidate_WithNotNullCheck_ReturnsCorrectDataframe(sampleDf):
     results = validate(checks, {"df_default": sampleDf})
 
     # Assert
-    pl.testing.assert_frame_equal(results[0].df_result, expected)
+    assert_frame_equal(results[0].df_result, expected)
 
 
 def testValidate_WithNotNullCheck_HasCorrectCheck(sampleDf):
@@ -132,7 +147,7 @@ def testValidate_WithUniqueCheck_ReturnsEmptyDataframeForUniqueValues(sampleDf):
     results = validate(checks, {"df_default": sampleDf})
 
     # Assert
-    pl.testing.assert_frame_equal(results[0].df_result, expected)
+    assert_frame_equal(results[0].df_result, expected)
 
 
 def testValidate_WithInvalidColumn_ReturnsNoneDataframe(sampleDfNoNulls):
