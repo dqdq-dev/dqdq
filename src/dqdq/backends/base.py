@@ -98,6 +98,45 @@ def get_backend_by_name(name: str, **kwargs: Any) -> Backend:  # noqa: C901
             ensure_required(AthenaBackend)
             return AthenaBackend(**kwargs)
 
+        elif name == "bigquery":
+            try:
+                from google.cloud import bigquery  # noqa: F401
+            except ImportError as err:
+                raise ImportError(
+                    "BigQueryBackend requires `google-cloud-bigquery`. Install it before using this backend, either directly or via `dqdq[gcp]`."
+                ) from err
+
+            from .bigquery_backend import BigQueryBackend
+
+            ensure_required(BigQueryBackend)
+            return BigQueryBackend(**kwargs)
+
+        elif name == "snowflake":
+            try:
+                import snowflake.connector  # noqa: F401
+            except ImportError as err:
+                raise ImportError(
+                    "SnowflakeBackend requires `snowflake-connector-python`. Install it before using this backend, either directly or via `dqdq[snowflake]`."
+                ) from err
+
+            from .snowflake_backend import SnowflakeBackend
+
+            ensure_required(SnowflakeBackend)
+            return SnowflakeBackend(**kwargs)
+
+        elif name == "trino":
+            try:
+                import trino  # noqa: F401
+            except ImportError as err:
+                raise ImportError(
+                    "TrinoBackend requires `trino`. Install it before using this backend, either directly or via `dqdq[trino]`."
+                ) from err
+
+            from .trino_backend import TrinoBackend
+
+            ensure_required(TrinoBackend)
+            return TrinoBackend(**kwargs)
+
         else:
             raise ValueError(f"Unknown backend '{name}'")
 
