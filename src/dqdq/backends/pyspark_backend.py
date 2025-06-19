@@ -30,7 +30,7 @@ class SparkSQLMixin(SQLBackendMixin):
             raise ValueError("SparkSQLMixin requires a Spark session.")
         self.spark = spark
 
-    def _execute_sql(self, query: str, dfs: dict[str, DataFrame], details: Optional[str]) -> SpecificCheckResult:
+    def _execute_sql(self, query: str, dfs: dict[str, Any], details: Optional[str] = None) -> SpecificCheckResult:
         """Execute SQL query using Spark SQL with registered temp views."""
         df_result = None
         error_message = None
@@ -40,14 +40,10 @@ class SparkSQLMixin(SQLBackendMixin):
                 if hasattr(df, "createOrReplaceTempView"):
                     df.createOrReplaceTempView(df_name)
                 else:
-                    # If it's not a Spark DataFrame, we might need to convert it
-                    raise ValueError(f"DataFrame {df_name} is not a Spark DataFrame")
+                    raise ValueError(f"DataFrame {df_name} is not a Spark DataFrame")  # noqa: TRY301
 
             # Execute query and convert to Polars for consistency
             spark_result = self.spark.sql(query)
-
-            # Convert Spark DataFrame to Polars
-            # First convert to Pandas, then to Polars
             pandas_df = spark_result.toPandas()
             df_result = pl.from_pandas(pandas_df)
 
@@ -64,7 +60,7 @@ class SparkSQLMixin(SQLBackendMixin):
             include_columns = [col for col in all_columns if col not in exclude_columns]
 
             if not include_columns:
-                raise ValueError("All columns are excluded, cannot perform uniqueness check")
+                raise ValueError("All columns are excluded, cannot perform uniqueness check")  # noqa: TRY301
 
             cols_str = ", ".join(include_columns)
             query = f"""
@@ -102,7 +98,7 @@ class SparkSQLMixin(SQLBackendMixin):
 class PySparkBackend(DataFrameBackend, SparkSQLMixin):
     """PySpark backend using Spark SQL for operations."""
 
-    REQUIRED_OPTIONS = ["spark"]
+    REQUIRED_OPTIONS = ("spark",)
 
     def __init__(self, spark: SparkSession):
         SparkSQLMixin.__init__(self, spark)
@@ -119,25 +115,38 @@ class PySparkBackend(DataFrameBackend, SparkSQLMixin):
 
         return [self._run_check(check, dfs) for check in checks]
 
-    def _run_check(self, check: BaseCheck, dfs: dict[str, DataFrame]) -> CheckResult:
+    def _run_check(self, check: BaseCheck, dfs: dict[str, DataFrame]) -> CheckResult:  # noqa: C901
         """Execute a single check and return the result with timing information."""
         start = datetime.now()
+        table = None
         if isinstance(check, TemplatedCheck):
             table = check.table
 
         if isinstance(check, SQLCheck):
             result = self._execute_sql(check.query, dfs, details=check.query)
         elif isinstance(check, NotNull):
+            if table is None:
+                raise ValueError("NotNull check requires a table name")
             result = self._run_not_null(dfs[table], check.column)
         elif isinstance(check, NotNullAnd):
+            if table is None:
+                raise ValueError("NotNullAnd check requires a table name")
             result = self._run_not_null_and(dfs[table], check.columns)
         elif isinstance(check, NotNullOr):
+            if table is None:
+                raise ValueError("NotNullOr check requires a table name")
             result = self._run_not_null_or(dfs[table], check.columns)
         elif isinstance(check, Unique):
+            if table is None:
+                raise ValueError("Unique check requires a table name")
             result = self._run_unique(df=dfs[table], columns=check.columns)
         elif isinstance(check, UniqueAll):
+            if table is None:
+                raise ValueError("UniqueAll check requires a table name")
             result = self._run_unique_all_columns(dfs[table])
         elif isinstance(check, UniqueAllExcept):
+            if table is None:
+                raise ValueError("UniqueAllExcept check requires a table name")
             result = self._run_unique_except(dfs[table], check.exclude_columns)
         else:
             raise NotImplementedError(f"Unsupported check type: {type(check)}")

@@ -44,9 +44,12 @@ class CheckResult:
 
     def __str__(self) -> str:
         if self.status == CheckResultStatus.FAILED:
-            rows_info = f"Found {len(self.df_result)} rows (showing first 10)\n{self.df_result.head(10)}\n"
+            if self.df_result is not None:
+                rows_info = f"Found {len(self.df_result)} rows (showing first 10)\n{self.df_result.head(10)}\n"
+            else:
+                rows_info = "(No result dataframe available)\n"
         elif self.status == CheckResultStatus.EXECUTION_ERROR:
-            rows_info = f"{self.error_message}\n" or "(No error message)\n"
+            rows_info = f"{self.error_message}\n" if self.error_message else "(No error message)\n"
         else:
             rows_info = ""
 

@@ -1,12 +1,12 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 import polars as pl
 import pytz
 from rich import box
 from rich.columns import Columns
-from rich.console import Console
+from rich.console import Console, ConsoleRenderable, RichCast
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
@@ -49,14 +49,20 @@ class ReportConfig:
     use_rich: bool = True
 
 
-@dataclass
 class ReportContent:
     """Container for generated report content that can be printed or returned"""
 
-    header: Optional[str] = None
-    summary: Optional[str] = None
-    checks: Optional[str] = None
-    rich_renderables: Optional[list] = None  # For Rich components
+    def __init__(
+        self,
+        header: Optional[str] = None,
+        summary: Optional[str] = None,
+        checks: Optional[str] = None,
+        rich_renderables: Optional[list[ConsoleRenderable | RichCast | str]] = None,
+    ):
+        self.header = header
+        self.summary = summary
+        self.checks = checks
+        self.rich_renderables = rich_renderables
 
     def to_plain_text(self) -> str:
         """Convert to plain text string"""
@@ -160,20 +166,20 @@ class ValidationResult:
         return f"ValidationResult(total={self.total_checks_count}, passed={self.passed_checks_count}, failed={self.failed_checks_count}, errors={self.execution_errors_count})"
 
     # Public API methods - these now build content first, then print
-    def print_report(self, detail_level: str = "summary", tz: str = "UTC", **kwargs) -> None:
+    def print_report(self, detail_level: str = "summary", tz: str = "UTC", **kwargs: Any) -> None:
         """Print a Rich-styled report to the console"""
         config = self._map_legacy_detail_level(detail_level, dict(tz=tz, **kwargs))
         config.use_rich = True
         content = self._build_report_content(config)
         self._print_content(content)
 
-    def report(self, detail_level: str = "summary", tz: str = "UTC", **kwargs) -> str:
+    def report(self, detail_level: str = "summary", tz: str = "UTC", **kwargs: Any) -> str:
         config = self._map_legacy_detail_level(detail_level, dict(tz=tz, **kwargs))
         config.use_rich = False
         content = self._build_report_content(config)
         return content.to_plain_text()
 
-    def custom_report(self, config: Optional[ReportConfig] = None, **kwargs) -> str:
+    def custom_report(self, config: Optional[ReportConfig] = None, **kwargs: Any) -> str:
         if config is None:
             config = ReportConfig()
         for key, value in kwargs.items():
@@ -183,7 +189,7 @@ class ValidationResult:
         content = self._build_report_content(config)
         return content.to_plain_text()
 
-    def print_custom_report(self, config: Optional[ReportConfig] = None, **kwargs) -> None:
+    def print_custom_report(self, config: Optional[ReportConfig] = None, **kwargs: Any) -> None:
         """Print a custom Rich-styled report to the console"""
         if config is None:
             config = ReportConfig()
@@ -236,15 +242,15 @@ class ValidationResult:
     def _print_content(self, content: ReportContent) -> None:
         """Print the built content to console"""
         if content.has_rich_content():
-            for renderable in content.rich_renderables:
+            for renderable in content.rich_renderables or []:
                 self.console.print(renderable)
         else:
             self.console.print(content.to_plain_text())
 
     # Rich content builders
-    def _build_rich_renderables(self, config: ReportConfig) -> list:
+    def _build_rich_renderables(self, config: ReportConfig) -> list[ConsoleRenderable | RichCast | str]:
         """Build list of Rich renderables"""
-        renderables = []
+        renderables: list[ConsoleRenderable | RichCast | str] = []
 
         if config.show_header and not config.compact_mode:
             renderables.append(self._build_rich_header(config))
@@ -470,12 +476,14 @@ class ValidationResult:
 
     def _build_check_line_text(self, result: CheckResult, config: ReportConfig) -> str:
         """Build a single check line for plain text"""
+        fail_icons = {
+            "CRITICAL": "❌" if config.use_emojis else "[FAIL]",
+            "WARNING": "⚠️" if config.use_emojis else "[WARN]",
+        }
+
         icon = {
             CheckResultStatus.PASSED: "✅" if config.use_emojis else "[PASS]",
-            CheckResultStatus.FAILED: {
-                SeverityLevel.CRITICAL: "❌" if config.use_emojis else "[FAIL]",
-                SeverityLevel.WARNING: "⚠️" if config.use_emojis else "[WARN]",
-            }.get(result.check.severity, "❌"),
+            CheckResultStatus.FAILED: fail_icons.get(result.check.severity.value, "❌"),
             CheckResultStatus.EXECUTION_ERROR: "💥" if config.use_emojis else "[ERROR]",
         }[result.status]
 

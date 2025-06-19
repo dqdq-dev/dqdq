@@ -1,7 +1,14 @@
-from typing import Optional, Union
+from typing import TYPE_CHECKING, Any, Optional, Union
 
 import awswrangler as wr
-import boto3
+
+if TYPE_CHECKING:
+    import boto3
+else:
+    try:
+        import boto3
+    except ImportError:
+        boto3 = None
 
 from ..check_result import CheckResult, CheckResultStatus
 from ..results import ValidationResult
@@ -9,7 +16,7 @@ from ..results import ValidationResult
 
 def write_failed_check_results_to_s3(
     results: Union[ValidationResult, list[CheckResult]],
-    session: boto3.Session,
+    session: Any,
     bucket_name: str,
     bucket_key_prefix: Optional[str] = None,
 ) -> None:
@@ -22,7 +29,7 @@ def write_failed_check_results_to_s3(
         if result.df_result is None or len(result.df_result) == 0:
             continue
 
-        path = _generate_s3_path(result.check.name, bucket_name, bucket_key_prefix)
+        path = _generate_s3_path(result.check.computed_name, bucket_name, bucket_key_prefix)
         wr.s3.to_parquet(
             df=result.df_result.to_pandas(),
             path=path,

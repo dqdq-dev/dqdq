@@ -1,10 +1,17 @@
 import traceback
 from datetime import datetime
-from typing import Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 import awswrangler as wr
-import boto3
 import polars as pl
+
+if TYPE_CHECKING:
+    import boto3
+else:
+    try:
+        import boto3
+    except ImportError:
+        boto3 = None
 
 from ..checks import BaseCheck, NotNull, NotNullAnd, NotNullOr, SQLCheck, Unique, UniqueAll, UniqueAllExcept
 from ..results import CheckResult, SpecificCheckResult
@@ -12,7 +19,7 @@ from .base import Backend
 
 
 class AthenaBackend(Backend):
-    def __init__(self, session: Optional[boto3.Session] = None, database: str = "", workgroup: str = "primary"):
+    def __init__(self, session: Optional[Any] = None, database: str = "", workgroup: str = "primary"):
         if not database:
             raise ValueError("AthenaBackend requires a database name.")
 
@@ -105,7 +112,7 @@ class AthenaBackend(Backend):
         )
 
 
-def _run_sql_check(query: str, database: str, session: boto3.Session) -> SpecificCheckResult:
+def _run_sql_check(query: str, database: str, session: Any) -> SpecificCheckResult:
     """Execute a SQL query against Athena and return results."""
     df_result = pl.DataFrame()
     error_message = None
@@ -158,6 +165,8 @@ def _compile_unique_check_query(check: Unique) -> str:
 def _compile_unique_all_check_query(check: UniqueAll, backend: "AthenaBackend") -> str:
     """Find duplicate rows across all columns."""
     # Get all columns from the table
+    if check.table is None:
+        raise ValueError("UniqueAll check requires a table name")
     all_columns = backend._get_table_columns(check.table)
 
     # Quote column names to handle special characters and reserved words
@@ -180,6 +189,8 @@ def _compile_unique_all_check_query(check: UniqueAll, backend: "AthenaBackend") 
 
 def _compile_unique_except_check_query(check: UniqueAllExcept, backend: "AthenaBackend") -> str:
     """Find duplicate rows excluding specified columns."""
+    if check.table is None:
+        raise ValueError("UniqueAllExcept check requires a table name")
     all_columns = backend._get_table_columns(check.table)
 
     # Filter out the excluded columns

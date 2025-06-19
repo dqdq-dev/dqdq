@@ -112,7 +112,7 @@ class Unique(TemplatedCheck):
         if (column is None) == (columns is None):
             raise ValueError("Exactly one of 'column' or 'columns' must be provided, not both or neither.")
 
-        self.columns: list[str] = [column] if column else columns
+        self.columns: list[str] = [column] if column else (columns or [])
 
     @property
     def computed_name(self) -> str:
@@ -176,8 +176,8 @@ class IsBetween(TemplatedCheck):
     def __init__(
         self,
         column: str,
-        lower_bound,
-        upper_bound,
+        lower_bound: float,
+        upper_bound: float,
         table: Optional[str] = None,
         name: Optional[str] = None,
         severity: SeverityLevel = SeverityLevel.CRITICAL,
@@ -231,14 +231,14 @@ class PythonCheck(BaseCheck):
         name: Optional[str] = None,
         severity: SeverityLevel = SeverityLevel.CRITICAL,
         description: Optional[str] = None,
-    ):
+    ) -> None:
         super().__init__(name, severity)
         self.check_function = check_function
         self.table = table
         self.description = description
 
         if not callable(check_function):
-            raise ValueError("check_function must be callable")
+            raise TypeError("check_function must be callable")
 
     @property
     def computed_name(self) -> str:

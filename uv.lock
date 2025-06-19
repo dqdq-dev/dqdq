@@ -663,6 +663,7 @@ dependencies = [
     { name = "jinja2" },
     { name = "markupsafe" },
     { name = "polars", extra = ["pyarrow"] },
+    { name = "pytz" },
     { name = "rich" },
     { name = "sqlparse" },
 ]
@@ -735,6 +736,7 @@ requires-dist = [
     { name = "polars", extras = ["pyarrow"], marker = "extra == 'polars'", specifier = ">=1.24.0" },
     { name = "pyspark", marker = "extra == 'all'", specifier = ">=3.5.5" },
     { name = "pyspark", marker = "extra == 'pyspark'", specifier = ">=3.5.5" },
+    { name = "pytz", specifier = ">=2025.1" },
     { name = "rich", specifier = ">=14.0.0" },
     { name = "snowflake-connector-python", marker = "extra == 'snowflake'", specifier = ">=3.10.0" },
     { name = "sqlparse", specifier = ">=0.5.3" },

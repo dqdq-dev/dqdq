@@ -90,7 +90,7 @@ def _resolve_dataframes(df: Optional[Any], dfs: Optional[dict[str, Any]]) -> dic
 
     # Handle multiple DataFrames case
     if not isinstance(dfs, dict):
-        raise ValueError(
+        raise TypeError(
             "'dfs' must be a dictionary mapping table names to DataFrames. "
             "Example: dfs={'customers': df1, 'orders': df2}"
         )

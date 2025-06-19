@@ -1,7 +1,7 @@
 import traceback
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Any, Union
+from typing import Any, Optional, Union
 
 import duckdb
 
@@ -27,7 +27,7 @@ class SQLBackendMixin(ABC):
     """Abstract mixin for backends that use SQL engines."""
 
     @abstractmethod
-    def _execute_sql(self, query: str, dfs: dict[str, Any], details: str = None) -> SpecificCheckResult:
+    def _execute_sql(self, query: str, dfs: dict[str, Any], details: Optional[str] = None) -> SpecificCheckResult:
         """Execute SQL query using the backend's SQL engine."""
         pass
 
@@ -91,7 +91,7 @@ class DuckDBMixin(SQLBackendMixin):
     """Mixin class providing common DuckDB functionality for backends."""
 
     @staticmethod
-    def _execute_sql(query: str, dfs: dict[str, Any], details: str = None) -> SpecificCheckResult:
+    def _execute_sql(query: str, dfs: dict[str, Any], details: Optional[str] = None) -> SpecificCheckResult:
         """Execute SQL query using DuckDB with registered DataFrames."""
         conn = duckdb.connect()
         df_result = None
@@ -196,29 +196,46 @@ class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
             raise ValueError(f"{self.__class__.__name__} requires 'dfs' with DataFrames")
         return [self._run_check(check, dfs) for check in checks]
 
-    def _run_check(self, check: BaseCheck, dfs: dict[str, Any]) -> CheckResult:
+    def _run_check(self, check: BaseCheck, dfs: dict[str, Any]) -> CheckResult:  # noqa: C901
         """Execute a single check and return the result with timing information."""
         start = datetime.now()
+        table = None
         if isinstance(check, TemplatedCheck):
             table = check.table
 
         if isinstance(check, SQLCheck):
             result = self._execute_sql(check.query, dfs, details=check.query)
         elif isinstance(check, NotNull):
+            if table is None:
+                raise ValueError("NotNull check requires `table` but none was found")
             result = self._run_not_null(dfs[table], check.column)
         elif isinstance(check, NotNullAnd):
+            if table is None:
+                raise ValueError("NotNullAnd check requires `table` but none was found")
             result = self._run_not_null_and(dfs[table], check.columns)
         elif isinstance(check, NotNullOr):
+            if table is None:
+                raise ValueError("NotNullOr check requires `table` but none was found")
             result = self._run_not_null_or(dfs[table], check.columns)
         elif isinstance(check, Unique):
+            if table is None:
+                raise ValueError("Unique check requires `table` but none was found")
             result = self._run_unique(df=dfs[table], columns=check.columns)
         elif isinstance(check, UniqueAll):
+            if table is None:
+                raise ValueError("UniqueAll check requires `table` but none was found")
             result = self._run_unique_all_columns(dfs[table])
         elif isinstance(check, UniqueAllExcept):
+            if table is None:
+                raise ValueError("UniqueAllExcept check requires `table` but none was found")
             result = self._run_unique_except(dfs[table], check.exclude_columns)
         elif isinstance(check, IsIn):
+            if table is None:
+                raise ValueError("IsIn check requires `table` but none was found")
             result = self._run_is_in(dfs[table], column=check.column, allowed_values=check.allowed_values)
         elif isinstance(check, IsBetween):
+            if table is None:
+                raise ValueError("IsBetween check requires `table` but none was found")
             result = self._run_is_between(
                 dfs[table], column=check.column, lower=check.lower_bound, upper=check.upper_bound
             )
@@ -247,7 +264,7 @@ class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
             # Determine which dataframe to pass to the function
             if check.table:
                 if check.table not in dfs:
-                    raise ValueError(f"Table '{check.table}' not found in provided dataframes")
+                    raise ValueError(f"Table '{check.table}' not found in provided dataframes")  # noqa: TRY301
                 target_df = dfs[check.table]
             else:
                 # If no table specified, pass the first dataframe or all dataframes
@@ -301,7 +318,7 @@ class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
 
         return SpecificCheckResult(df_result=df_result, error_message=error_message, details=details)
 
-    def _convert_to_polars(self, df: Any):
+    def _convert_to_polars(self, df: Any) -> Any:
         """Convert various dataframe types to Polars DataFrame."""
         import polars as pl
 

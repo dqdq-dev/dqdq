@@ -8,7 +8,7 @@ from .base_dataframe_backend import BaseDataFrameBackend
 class PandasBackend(BaseDataFrameBackend):
     """Pandas backend that converts results to Polars for consistency."""
 
-    def _run_not_null(self, df, column: str) -> SpecificCheckResult:
+    def _run_not_null(self, df: pd.DataFrame, column: str) -> SpecificCheckResult:
         """Use pandas filtering for null checks, convert result to Polars."""
         df_result = None
         error_message = None

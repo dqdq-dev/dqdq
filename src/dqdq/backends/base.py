@@ -8,7 +8,18 @@ from ..checks import BaseCheck
 
 class Backend(ABC):
     @abstractmethod
-    def validate(self, checks: list[BaseCheck], dfs: dict[str, Any] | None = None) -> list[Any]:
+    def validate(self, checks: list[BaseCheck], *args: Any, **kwargs: Any) -> list[Any]:
+        """
+        Validate checks. Subclasses can define their own specific parameters.
+
+        Args:
+            checks: List of checks to validate
+            *args: Additional positional arguments (implementation-specific)
+            **kwargs: Additional keyword arguments (implementation-specific)
+
+        Returns:
+            List of validation results
+        """
         pass
 
     def format_sql(self, query: str) -> str:
@@ -18,14 +29,14 @@ class Backend(ABC):
 class DataFrameBackend(Backend):
     pass
 
-    def _check_dataframe_types(self) -> bool:
-        return True
+    def _check_dataframe_types(self, dfs: dict[str, Any]) -> None:
+        pass
 
 
-def get_backend_by_name(name: str, **kwargs) -> Backend:
+def get_backend_by_name(name: str, **kwargs: Any) -> Backend:  # noqa: C901
     name = name.lower()
 
-    def ensure_required(cls):
+    def ensure_required(cls: type) -> None:
         missing = [k for k in getattr(cls, "REQUIRED_OPTIONS", []) if k not in kwargs]
         if missing:
             raise ValueError(
@@ -36,10 +47,10 @@ def get_backend_by_name(name: str, **kwargs) -> Backend:
         if name == "pandas":
             try:
                 import pandas  # noqa: F401
-            except ImportError:
+            except ImportError as err:
                 raise ImportError(
                     "PandasBackend requires `pandas`. Install it before using this backend, either directly or via `dqdq[pandas]`."
-                )
+                ) from err
             from .pandas_backend import PandasBackend
 
             return PandasBackend()
@@ -47,10 +58,10 @@ def get_backend_by_name(name: str, **kwargs) -> Backend:
         elif name == "polars":
             try:
                 import polars  # noqa: F401
-            except ImportError:
+            except ImportError as err:
                 raise ImportError(
                     "PolarsBackend requires `polars`. Install it before using this backend, either directly or via `dqdq[polars]`."
-                )
+                ) from err
             from .polars_backend import PolarsBackend
 
             return PolarsBackend()
@@ -58,10 +69,10 @@ def get_backend_by_name(name: str, **kwargs) -> Backend:
         elif name == "pyspark":
             try:
                 import pyspark  # noqa: F401
-            except ImportError:
+            except ImportError as err:
                 raise ImportError(
                     "PySparkBackend requires `pyspark`. Install it before using this backend, either directly or via `dqdq[pyspark]`."
-                )
+                ) from err
             from .pyspark_backend import PySparkBackend
 
             ensure_required(PySparkBackend)
@@ -70,17 +81,17 @@ def get_backend_by_name(name: str, **kwargs) -> Backend:
         elif name == "athena":
             try:
                 import boto3  # noqa: F401
-            except ImportError:
+            except ImportError as err:
                 raise ImportError(
                     "AthenaBackend requires `boto3`. Install it before using this backend, either directly or via `dqdq[athena]`."
-                )
+                ) from err
 
             try:
                 import awswrangler as wr  # noqa: F401
-            except ImportError:
+            except ImportError as err:
                 raise ImportError(
                     "AthenaBackend requires `awswrangler`. Install it before using this backend, either directly or via `dqdq[athena]`."
-                )
+                ) from err
 
             from .athena_backend import AthenaBackend
 
