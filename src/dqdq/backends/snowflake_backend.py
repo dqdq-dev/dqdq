@@ -18,8 +18,8 @@ from .base import Backend
 
 
 class SnowflakeBackend(Backend):
-    REQUIRED_OPTIONS = ["account", "user"]
-    
+    REQUIRED_OPTIONS = ("account", "user")
+
     def __init__(
         self,
         account: str,
@@ -46,15 +46,15 @@ class SnowflakeBackend(Backend):
                 "role": role,
                 **connection_kwargs,
             }
-            
+
             if password:
                 connection_params["password"] = password
-            
+
             # Remove empty parameters
             connection_params = {k: v for k, v in connection_params.items() if v}
-            
+
             self.connection = snowflake.connector.connect(**connection_params)
-            
+
             # Test connection
             cursor = self.connection.cursor()
             cursor.execute("SELECT 1")
@@ -91,9 +91,10 @@ class SnowflakeBackend(Backend):
             cursor.execute(query)
             columns = [row[0] for row in cursor.fetchall()]
             cursor.close()
-            return columns
         except Exception as err:
             raise RuntimeError(f"Could not get column information for table {table_name}") from err
+        else:
+            return columns
 
     def _run_check(self, check: BaseCheck) -> CheckResult:
         import logging
@@ -145,14 +146,14 @@ def _run_sql_check(query: str, connection: Any) -> SpecificCheckResult:
     try:
         cursor = connection.cursor()
         cursor.execute(query)
-        
+
         # Get column names
         columns = [desc[0] for desc in cursor.description]
-        
+
         # Fetch all rows
         rows = cursor.fetchall()
         cursor.close()
-        
+
         # Convert to polars DataFrame
         if rows:
             # Create dictionary with column names and data
@@ -161,7 +162,7 @@ def _run_sql_check(query: str, connection: Any) -> SpecificCheckResult:
         else:
             # Empty result with correct schema
             df_result = pl.DataFrame({col: [] for col in columns})
-            
+
     except Exception:
         error_message = traceback.format_exc()
 

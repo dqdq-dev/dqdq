@@ -18,8 +18,8 @@ from .base import Backend
 
 
 class BigQueryBackend(Backend):
-    REQUIRED_OPTIONS = ["project_id"]
-    
+    REQUIRED_OPTIONS = ("project_id",)
+
     def __init__(self, project_id: str, dataset_id: str = "", credentials: Optional[Any] = None):
         if not project_id:
             raise ValueError("BigQueryBackend requires a project_id.")
@@ -29,7 +29,7 @@ class BigQueryBackend(Backend):
                 self.client = bigquery.Client(project=project_id, credentials=credentials)
             else:
                 self.client = bigquery.Client(project=project_id)
-            
+
             # Test connection
             self.client.query("SELECT 1").result()
         except Exception as e:
@@ -156,7 +156,7 @@ def _compile_unique_all_check_query(check: UniqueAll, backend: "BigQueryBackend"
     all_columns = backend._get_table_columns(check.table)
 
     # Quote column names to handle special characters and reserved words
-    quoted_columns = [f'`{col}`' for col in all_columns]
+    quoted_columns = [f"`{col}`" for col in all_columns]
     cols_str = ", ".join(quoted_columns)
 
     return f"""
@@ -186,7 +186,7 @@ def _compile_unique_except_check_query(check: UniqueAllExcept, backend: "BigQuer
         raise ValueError(f"No columns left to group by after excluding {check.exclude_columns}")
 
     # Quote column names to handle special characters and reserved words
-    quoted_columns = [f'`{col}`' for col in include_columns]
+    quoted_columns = [f"`{col}`" for col in include_columns]
     cols_str = ", ".join(quoted_columns)
 
     return f"""

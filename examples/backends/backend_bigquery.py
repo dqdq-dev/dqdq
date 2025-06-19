@@ -35,26 +35,26 @@ backend = get_backend_by_name(
 checks = [
     # Check for null values in a specific column
     NotNull(table="your_table", column="id"),
-    
+
     # Check for unique values across multiple columns
     Unique(table="your_table", columns=["email"]),
-    
+
     # Custom SQL check
     SQLCheck(
         name="check_valid_email_format",
         query="""
-        SELECT * FROM your_table 
-        WHERE email IS NOT NULL 
+        SELECT * FROM your_table
+        WHERE email IS NOT NULL
         AND NOT REGEXP_CONTAINS(email, r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$')
         """
     ),
-    
+
     # Check for data freshness (records from last 7 days)
     SQLCheck(
         name="check_data_freshness",
         query="""
         SELECT COUNT(*) as old_records_count
-        FROM your_table 
+        FROM your_table
         WHERE created_date < DATE_SUB(CURRENT_DATE(), INTERVAL 7 DAY)
         """
     )
@@ -64,7 +64,7 @@ checks = [
 if __name__ == "__main__":
     try:
         results = validate(checks, backend)
-        
+
         # Print results
         for result in results:
             print(f"Check: {result.check.computed_name}")
@@ -74,6 +74,6 @@ if __name__ == "__main__":
                 if len(result.df_result) > 0:
                     print(result.df_result.head())
             print("-" * 50)
-            
+
     except Exception as e:
         print(f"Error running BigQuery validation: {e}")
