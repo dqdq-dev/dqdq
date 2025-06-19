@@ -22,7 +22,7 @@ You can create it via:
         location = 's3://<your-bucket-name>/my_database/my_table/',
         is_external = false)
     AS
-    SELECT * FROM VALUES 
+    SELECT * FROM VALUES
         (1, 'Alice', 25),
         (2, 'Bob', 30),
         (3, CAST(NULL AS VARCHAR), 35)
@@ -38,7 +38,7 @@ from dqdq.checks import NotNull, Unique, SQLCheck
 # See `demo_athena_session.py` for details on setting up a boto3.Session.
 # You could also _not_ supply a session.
 # In this case HyperDQ will attempt to use the default profile.
-# When using AWS Glue, Lambda, EC2 etc. or Environemnt Variables you would typically do so.
+# When using AWS Glue, Lambda, EC2 etc. or Environment Variables you would typically do so.
 session = boto3.Session(
     profile_name="iamadmin-prod-north"
 )

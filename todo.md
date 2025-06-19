@@ -42,8 +42,8 @@ Checks
 Features
 Advanced User Guide
 
-Code-Referenz
-    Doc-Strings benutzen oder nicht?
+Code-Reference
+    Doc-Strings benutzen or nicht?
     Beschreibung je Check
     Beschreibung je Backend
     Beschreibung für Reporting

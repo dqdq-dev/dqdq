@@ -133,7 +133,7 @@ checks_multi = [
         "SELECT * FROM products WHERE price > 1000", name="Find expensive products", severity=SeverityLevel.WARNING
     ),
     # Intentional syntax error for testing error handling
-    SQLCheck("SELECT * FROMM users WHERE user_id IS NULL", name="Syntax error test", severity=SeverityLevel.WARNING),
+    SQLCheck("SELECT * FROM users WHERE user_id IS NULL", name="Syntax error test", severity=SeverityLevel.WARNING),
     # Complex SQL checks leveraging Polars/DuckDB capabilities
     SQLCheck(
         """

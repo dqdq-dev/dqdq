@@ -89,10 +89,10 @@ def validate_referential_integrity(dfs):
     """Check if all order user_ids exist in users table"""
     users_df = dfs['users']
     orders_df = dfs['orders']
-    
+
     valid_user_ids = users_df['user_id'].to_list()
     invalid_orders = orders_df.filter(~pl.col("user_id").is_in(valid_user_ids))
-    
+
     return invalid_orders, f"Found {len(invalid_orders)} orphaned orders"
 
 # No table specified - all dataframes passed as dict
@@ -110,7 +110,7 @@ import requests
 def validate_emails_with_api(df):
     """Validate emails against external service"""
     invalid_emails = []
-    
+
     for row in df.iter_rows(named=True):
         response = requests.post(
             "https://api.emailvalidation.com/validate",
@@ -118,7 +118,7 @@ def validate_emails_with_api(df):
         )
         if not response.json().get('valid', False):
             invalid_emails.append(row)
-    
+
     if invalid_emails:
         return pl.DataFrame(invalid_emails), f"API rejected {len(invalid_emails)} emails"
     return pl.DataFrame(), "All emails validated successfully"
@@ -131,13 +131,13 @@ def detect_outliers(df):
     """Detect statistical outliers in numeric columns"""
     mean_val = df['value'].mean()
     std_val = df['value'].std()
-    
+
     # Values more than 3 standard deviations from mean
     outliers = df.filter(
-        (pl.col("value") > mean_val + 3 * std_val) | 
+        (pl.col("value") > mean_val + 3 * std_val) |
         (pl.col("value") < mean_val - 3 * std_val)
     )
-    
+
     details = f"Mean: {mean_val:.2f}, Std: {std_val:.2f}"
     return outliers, details
 ```

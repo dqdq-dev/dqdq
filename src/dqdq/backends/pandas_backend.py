@@ -7,21 +7,20 @@ from .base_dataframe_backend import BaseDataFrameBackend
 
 class PandasBackend(BaseDataFrameBackend):
     """Pandas backend that converts results to Polars for consistency."""
-    
+
     def _run_not_null(self, df, column: str) -> SpecificCheckResult:
         """Use pandas filtering for null checks, convert result to Polars."""
         df_result = None
         error_message = None
         try:
-            import pandas as pd
-            
             # Filter for null values
             pandas_result = df[df[column].isnull()]
-            
+
             # Convert to Polars for consistent return type
             df_result = pl.from_pandas(pandas_result)
         except Exception:
             import traceback
+
             error_message = traceback.format_exc()
 
         return SpecificCheckResult(df_result=df_result, error_message=error_message, details=None)

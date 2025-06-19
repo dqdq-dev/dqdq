@@ -60,8 +60,8 @@ class AthenaBackend(Backend):
                     ctas_approach=False,
                 )
                 return df["col_name"].tolist()
-            except Exception:
-                raise RuntimeError(f"Could not get column information for table {table_name}")
+            except Exception as err2:
+                raise RuntimeError(f"Could not get column information for table {table_name}") from err2
 
     def _run_check(self, check: BaseCheck) -> CheckResult:
         import logging
@@ -145,13 +145,13 @@ def _compile_unique_check_query(check: Unique) -> str:
     cols = ", ".join(check.columns)
     return f"""
         WITH counts AS (
-            SELECT COUNT(*) AS count_occurence, {cols}
+            SELECT COUNT(*) AS count_occurrence, {cols}
             FROM {check.table}
             GROUP BY {cols}
             HAVING COUNT(*) > 1
         )
         SELECT * FROM counts
-        ORDER BY count_occurence DESC, {cols}
+        ORDER BY count_occurrence DESC, {cols}
     """
 
 
@@ -167,14 +167,14 @@ def _compile_unique_all_check_query(check: UniqueAll, backend: "AthenaBackend") 
     return f"""
         WITH duplicate_check AS (
             SELECT
-                COUNT(*) AS count_occurence,
+                COUNT(*) AS count_occurrence,
                 {cols_str}
             FROM {check.table}
             GROUP BY {cols_str}
             HAVING COUNT(*) > 1
         )
         SELECT * FROM duplicate_check
-        ORDER BY count_occurence DESC
+        ORDER BY count_occurrence DESC
     """
 
 
@@ -195,12 +195,12 @@ def _compile_unique_except_check_query(check: UniqueAllExcept, backend: "AthenaB
     return f"""
         WITH duplicate_check AS (
             SELECT
-                COUNT(*) AS count_occurence,
+                COUNT(*) AS count_occurrence,
                 {cols_str}
             FROM {check.table}
             GROUP BY {cols_str}
             HAVING COUNT(*) > 1
         )
         SELECT * FROM duplicate_check
-        ORDER BY count_occurence DESC
+        ORDER BY count_occurrence DESC
     """

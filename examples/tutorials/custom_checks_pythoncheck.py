@@ -13,7 +13,6 @@ This example demonstrates various ways to use PythonCheck:
 """
 
 import polars as pl
-import requests
 from dqdq.backends.polars_backend import PolarsBackend
 from dqdq.validate import validate
 from dqdq.checks import PythonCheck, SeverityLevel
@@ -68,14 +67,14 @@ def validate_user_references(dfs):
     if isinstance(dfs, dict):
         users_df = dfs.get('users')
         orders_df = dfs.get('orders')
-        
+
         if users_df is None or orders_df is None:
             return pl.DataFrame({"error": ["Missing required dataframes"]}), "Users or Orders dataframe not found"
-        
+
         # Find orders with user_ids that don't exist in users table
         valid_user_ids = users_df['user_id'].to_list()
         invalid_orders = orders_df.filter(~pl.col("user_id").is_in(valid_user_ids))
-        
+
         details = f"Found {len(invalid_orders)} orders with invalid user references"
         return invalid_orders, details
     else:
@@ -92,18 +91,18 @@ def validate_email_against_api(df):
     def mock_api_check(email):
         # Mock logic: emails with 'invalid' are considered bad
         return 'invalid' not in email
-    
+
     # Check each email
     invalid_emails = []
     for row in df.iter_rows(named=True):
         if not mock_api_check(row['email']):
             invalid_emails.append(row)
-    
+
     if invalid_emails:
         invalid_df = pl.DataFrame(invalid_emails)
         details = f"API validation failed for {len(invalid_emails)} emails"
         return invalid_df, details
-    
+
     return pl.DataFrame(), "All emails passed API validation"
 
 # Example 7: Statistical validation
@@ -111,13 +110,13 @@ def validate_age_distribution(df):
     """Check if age distribution is reasonable"""
     mean_age = df['age'].mean()
     std_age = df['age'].std()
-    
+
     # Check for outliers (more than 3 standard deviations from mean)
     outliers = df.filter(
-        (pl.col("age") > mean_age + 3 * std_age) | 
+        (pl.col("age") > mean_age + 3 * std_age) |
         (pl.col("age") < mean_age - 3 * std_age)
     )
-    
+
     details = f"Mean age: {mean_age:.1f}, Std: {std_age:.1f}, Found {len(outliers)} outliers"
     return outliers, details
 
@@ -130,34 +129,34 @@ checks = [
         description="Validate ages are between 0 and 120",
         severity=SeverityLevel.CRITICAL
     ),
-    
+
     PythonCheck(
         check_function=validate_email_format,
-        table="users", 
+        table="users",
         name="Email Format Validation",
         severity=SeverityLevel.WARNING
     ),
-    
+
     PythonCheck(
         check_function=validate_minimum_records,
         table="users",
         name="Minimum Records Check",
         description="Ensure users table has at least 3 records"
     ),
-    
+
     PythonCheck(
         check_function=validate_name_not_empty,
         table="users",
         name="Name Not Empty Check"
     ),
-    
+
     PythonCheck(
         check_function=validate_user_references,
         name="Referential Integrity Check",
         description="Validate order user_ids exist in users table"
         # Note: no table specified, so all dataframes will be passed
     ),
-    
+
     PythonCheck(
         check_function=validate_email_against_api,
         table="users",
@@ -165,7 +164,7 @@ checks = [
         description="Validate emails against external API",
         severity=SeverityLevel.WARNING
     ),
-    
+
     PythonCheck(
         check_function=validate_age_distribution,
         table="users",

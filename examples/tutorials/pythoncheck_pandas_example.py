@@ -48,23 +48,23 @@ def validate_data_completeness(df):
 def validate_user_profile_quality(df):
     """Comprehensive user profile quality check"""
     issues = []
-    
+
     # Check for empty names
     empty_names = df[df['name'].str.strip() == '']
     if len(empty_names) > 0:
         issues.extend(empty_names.to_dict('records'))
-    
+
     # Check for invalid email formats (simple check)
     invalid_emails = df[~df['email'].str.contains('@', na=False)]
     if len(invalid_emails) > 0:
         issues.extend(invalid_emails.to_dict('records'))
-    
+
     if issues:
         # Convert back to DataFrame for consistent return type
         issues_df = pd.DataFrame(issues).drop_duplicates()
         details = f"Found {len(issues_df)} users with profile quality issues"
         return issues_df, details
-    
+
     return pd.DataFrame(), "All user profiles meet quality standards"
 
 # Create the checks
@@ -76,7 +76,7 @@ checks = [
         description="Validate ages are between 0 and 120 using pandas operations",
         severity=SeverityLevel.CRITICAL
     ),
-    
+
     PythonCheck(
         check_function=validate_salary_range,
         table="df",
@@ -84,14 +84,14 @@ checks = [
         description="Check salary ranges with statistics",
         severity=SeverityLevel.WARNING
     ),
-    
+
     PythonCheck(
         check_function=validate_data_completeness,
         table="df",
         name="Data Completeness Check",
         description="Ensure no missing values in critical columns"
     ),
-    
+
     PythonCheck(
         check_function=validate_user_profile_quality,
         table="df",
@@ -116,13 +116,13 @@ print("\n=== Backend Compatibility Notes ===")
 print("""
 PythonCheck is designed to work with any backend by:
 
-1. **Automatic DataFrame Conversion**: The backend automatically converts 
+1. **Automatic DataFrame Conversion**: The backend automatically converts
    your function's return values to Polars DataFrames for consistent reporting.
 
-2. **Flexible Input**: Your validation functions receive the native DataFrame 
+2. **Flexible Input**: Your validation functions receive the native DataFrame
    type (pandas.DataFrame with PandasBackend, polars.DataFrame with PolarsBackend).
 
-3. **Error Handling**: Exceptions in your functions are caught and reported 
+3. **Error Handling**: Exceptions in your functions are caught and reported
    regardless of the backend used.
 
 4. **Consistent Interface**: The same PythonCheck code works across all backends

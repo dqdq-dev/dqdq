@@ -5,14 +5,27 @@ from typing import Any, Union
 
 import duckdb
 
-from ..checks import NotNull, NotNullAnd, NotNullOr, SQLCheck, Unique, UniqueAll, UniqueAllExcept, BaseCheck, TemplatedCheck, IsIn, IsBetween, PythonCheck
+from ..checks import (
+    BaseCheck,
+    IsBetween,
+    IsIn,
+    NotNull,
+    NotNullAnd,
+    NotNullOr,
+    PythonCheck,
+    SQLCheck,
+    TemplatedCheck,
+    Unique,
+    UniqueAll,
+    UniqueAllExcept,
+)
 from ..results import CheckResult, SpecificCheckResult
 from .base import DataFrameBackend
 
 
 class SQLBackendMixin(ABC):
     """Abstract mixin for backends that use SQL engines."""
-    
+
     @abstractmethod
     def _execute_sql(self, query: str, dfs: dict[str, Any], details: str = None) -> SpecificCheckResult:
         """Execute SQL query using the backend's SQL engine."""
@@ -35,24 +48,24 @@ class SQLBackendMixin(ABC):
         cols = ", ".join(columns)
         query = f"""
             WITH counts AS (
-                SELECT COUNT(*) AS count_occurence, {cols}
+                SELECT COUNT(*) AS count_occurrence, {cols}
                 FROM df
                 GROUP BY {cols}
                 HAVING COUNT(*) > 1
             )
             SELECT * FROM counts
-            ORDER BY count_occurence DESC, {cols}
+            ORDER BY count_occurrence DESC, {cols}
         """
         return self._execute_sql(query, dfs={"df": df}, details=query)
 
     def _run_unique_all_columns(self, df: Any) -> SpecificCheckResult:
         """Find duplicate rows across all columns."""
         query = """
-            SELECT COUNT(*) AS count_occurence, *
+            SELECT COUNT(*) AS count_occurrence, *
             FROM df
             GROUP BY *
             HAVING COUNT(*) > 1
-            ORDER BY count_occurence DESC
+            ORDER BY count_occurrence DESC
         """
         return self._execute_sql(query, dfs={"df": df}, details=query)
 
@@ -73,9 +86,10 @@ class SQLBackendMixin(ABC):
         """
         return self._execute_sql(query, dfs={"df": df}, details=query)
 
+
 class DuckDBMixin(SQLBackendMixin):
     """Mixin class providing common DuckDB functionality for backends."""
-    
+
     @staticmethod
     def _execute_sql(query: str, dfs: dict[str, Any], details: str = None) -> SpecificCheckResult:
         """Execute SQL query using DuckDB with registered DataFrames."""
@@ -113,13 +127,13 @@ class DuckDBMixin(SQLBackendMixin):
         cols = ", ".join(columns)
         query = f"""
             WITH counts AS (
-                SELECT COUNT(*) AS count_occurence, {cols}
+                SELECT COUNT(*) AS count_occurrence, {cols}
                 FROM df
                 GROUP BY {cols}
                 HAVING COUNT(*) > 1
             )
             SELECT * FROM counts
-            ORDER BY count_occurence DESC, {cols}
+            ORDER BY count_occurrence DESC, {cols}
         """
         return cls._execute_sql(query, dfs={"df": df}, details=query)
 
@@ -127,11 +141,11 @@ class DuckDBMixin(SQLBackendMixin):
     def _run_unique_all_columns(cls, df: Any) -> SpecificCheckResult:
         """Find duplicate rows across all columns."""
         query = """
-            SELECT COUNT(*) AS count_occurence, *
+            SELECT COUNT(*) AS count_occurrence, *
             FROM df
             GROUP BY ALL
             HAVING COUNT(*) > 1
-            ORDER BY count_occurence DESC
+            ORDER BY count_occurrence DESC
         """
         return cls._execute_sql(query, dfs={"df": df}, details=query)
 
@@ -140,14 +154,14 @@ class DuckDBMixin(SQLBackendMixin):
         """Find duplicate rows excluding specified columns."""
         exclude_list = ", ".join(exclude_columns)
         query = f"""
-            SELECT * EXCLUDE ({exclude_list}), COUNT(*) AS count_occurence
+            SELECT * EXCLUDE ({exclude_list}), COUNT(*) AS count_occurrence
             FROM df
             GROUP BY ALL
             HAVING COUNT(*) > 1
-            ORDER BY count_occurence DESC
+            ORDER BY count_occurrence DESC
         """
         return cls._execute_sql(query, dfs={"df": df}, details=query)
-    
+
     @classmethod
     def _run_is_in(cls, df: Any, column: str, allowed_values: list[Any]) -> SpecificCheckResult:
         """Find values in `column` that are NOT in `allowed_values`."""
@@ -161,20 +175,22 @@ class DuckDBMixin(SQLBackendMixin):
         return cls._execute_sql(query, dfs={"df": df}, details=query)
 
     @classmethod
-    def _run_is_between(cls, df: Any, column: str, lower: Union[int, float], upper: Union[int, float]) -> SpecificCheckResult:
+    def _run_is_between(
+        cls, df: Any, column: str, lower: Union[int, float], upper: Union[int, float]
+    ) -> SpecificCheckResult:
         """Find values in `column` outside the [lower, upper] range."""
         # Use repr for basic types, adapt if you expect datetime/strings
         query = f"""
             SELECT *
             FROM df
-            WHERE "{column}" < {(lower)} OR "{column}" > {repr(upper)}
+            WHERE "{column}" < {(lower)} OR "{column}" > {upper!r}
         """
         return cls._execute_sql(query, dfs={"df": df}, details=query)
 
 
 class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
     """Base class for DataFrame backends that use DuckDB for SQL operations."""
-    
+
     def validate(self, checks: list[Any], dfs: dict[str, Any] | None = None) -> list[Any]:
         if dfs is None:
             raise ValueError(f"{self.__class__.__name__} requires 'dfs' with DataFrames")
@@ -203,7 +219,9 @@ class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
         elif isinstance(check, IsIn):
             result = self._run_is_in(dfs[table], column=check.column, allowed_values=check.allowed_values)
         elif isinstance(check, IsBetween):
-            result = self._run_is_between(dfs[table], column=check.column, lower=check.lower_bound, upper=check.upper_bound)
+            result = self._run_is_between(
+                dfs[table], column=check.column, lower=check.lower_bound, upper=check.upper_bound
+            )
         elif isinstance(check, PythonCheck):
             result = self._run_python_check(check, dfs)
         else:
@@ -224,7 +242,7 @@ class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
         df_result = None
         error_message = None
         details = None
-        
+
         try:
             # Determine which dataframe to pass to the function
             if check.table:
@@ -238,10 +256,10 @@ class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
                 else:
                     # Pass all dataframes as a dict if multiple tables
                     target_df = dfs
-            
+
             # Execute the user's check function
             result = check.check_function(target_df)
-            
+
             # Handle different return types
             if isinstance(result, tuple) and len(result) == 2:
                 # Tuple of (dataframe/boolean, details)
@@ -251,11 +269,13 @@ class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
                     if check_result:
                         # Check passed - empty result dataframe
                         import polars as pl
+
                         df_result = pl.DataFrame()
                     else:
                         # Check failed - we need to indicate failure but don't have specific rows
                         # Create a simple indicator dataframe
                         import polars as pl
+
                         df_result = pl.DataFrame({"check_failed": [True]})
                 else:
                     # Dataframe result
@@ -265,39 +285,42 @@ class BaseDataFrameBackend(DataFrameBackend, DuckDBMixin, ABC):
                 if result:
                     # Check passed - empty result dataframe
                     import polars as pl
+
                     df_result = pl.DataFrame()
                 else:
                     # Check failed - create indicator dataframe
                     import polars as pl
+
                     df_result = pl.DataFrame({"check_failed": [True]})
             else:
                 # Assume it's a dataframe containing failed rows
                 df_result = self._convert_to_polars(result)
-                
+
         except Exception as e:
-            error_message = f"PythonCheck execution failed: {str(e)}\n{traceback.format_exc()}"
-        
+            error_message = f"PythonCheck execution failed: {e!s}\n{traceback.format_exc()}"
+
         return SpecificCheckResult(df_result=df_result, error_message=error_message, details=details)
-    
+
     def _convert_to_polars(self, df: Any):
         """Convert various dataframe types to Polars DataFrame."""
         import polars as pl
-        
+
         if df is None:
             return pl.DataFrame()
-        
+
         # If it's already a Polars DataFrame, return as-is
         if isinstance(df, pl.DataFrame):
             return df
-        
+
         # Try to convert from pandas
         try:
             import pandas as pd
+
             if isinstance(df, pd.DataFrame):
                 return pl.from_pandas(df)
         except ImportError:
             pass
-        
+
         # Try to convert from other formats
         try:
             # This will handle many common dataframe types

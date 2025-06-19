@@ -1,6 +1,6 @@
 """
 The following isn't specific to dqdq.
-It's rather a guide to help you with setting up a boto3 Session, which is 
+It's rather a guide to help you with setting up a boto3 Session, which is
 needed for using the AthenaBackend.
 
 You can also find more information on e.g.

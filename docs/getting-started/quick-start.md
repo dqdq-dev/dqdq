@@ -32,7 +32,7 @@ checks = [
         query="SELECT * FROM df WHERE user_id IS NULL"
     ),
     SQLCheck(
-        name="No missing emails", 
+        name="No missing emails",
         query="SELECT * FROM df WHERE email IS NULL"
     ),
     SQLCheck(
@@ -71,7 +71,7 @@ This will output a nicely formatted report showing which checks passed and faile
 
 !!! tip "Key Concept"
     **A check passes if the SQL query returns 0 rows.**
-    
+
     If your query returns any rows, those rows represent the data quality issues that were found.
 
 This means you write queries that **find the bad data**, not the good data. For example:
@@ -90,7 +90,7 @@ The same checks work across different DataFrame libraries:
     from dqdq import SQLCheck, validate
 
     df = pd.DataFrame({"id": [1, 2, None], "value": [10, 20, 30]})
-    
+
     checks = [SQLCheck(name="No nulls", query="SELECT * FROM df WHERE id IS NULL")]
     results = validate(checks=checks, backend="pandas", df=df)
     ```
@@ -102,7 +102,7 @@ The same checks work across different DataFrame libraries:
     from dqdq import SQLCheck, validate
 
     df = pl.DataFrame({"id": [1, 2, None], "value": [10, 20, 30]})
-    
+
     checks = [SQLCheck(name="No nulls", query="SELECT * FROM df WHERE id IS NULL")]
     results = validate(checks=checks, backend="polars", df=df)
     ```
@@ -115,7 +115,7 @@ The same checks work across different DataFrame libraries:
 
     spark = SparkSession.builder.appName("dqdq").getOrCreate()
     df = spark.createDataFrame([(1, 10), (2, 20), (None, 30)], ["id", "value"])
-    
+
     checks = [SQLCheck(name="No nulls", query="SELECT * FROM df WHERE id IS NULL")]
     results = validate(checks=checks, backend="pyspark", df=df)
     ```
@@ -129,7 +129,7 @@ from dqdq import NotNull, Unique, validate
 
 checks = [
     NotNull(column="user_id"),
-    NotNull(column="email"), 
+    NotNull(column="email"),
     Unique(column="user_id")
 ]
 
@@ -173,7 +173,7 @@ checks = [
     ),
     SQLCheck(
         name="Warning: Prefer not missing emails",
-        query="SELECT * FROM df WHERE email IS NULL", 
+        query="SELECT * FROM df WHERE email IS NULL",
         severity=SeverityLevel.WARNING
     )
 ]
@@ -198,21 +198,21 @@ Here are some common data quality checks you might want to implement:
 ```python
 checks = [
     # Completeness checks
-    SQLCheck("No missing required fields", 
+    SQLCheck("No missing required fields",
              "SELECT * FROM df WHERE user_id IS NULL OR email IS NULL"),
-    
-    # Uniqueness checks  
+
+    # Uniqueness checks
     SQLCheck("Duplicate user IDs",
              "SELECT user_id, COUNT(*) FROM df GROUP BY user_id HAVING COUNT(*) > 1"),
-    
+
     # Range checks
     SQLCheck("Age in valid range",
              "SELECT * FROM df WHERE age < 0 OR age > 150"),
-    
+
     # Format checks
-    SQLCheck("Valid email format", 
+    SQLCheck("Valid email format",
              "SELECT * FROM df WHERE email NOT LIKE '%@%.%'"),
-    
+
     # Referential integrity
     SQLCheck("Valid status codes",
              "SELECT * FROM df WHERE status NOT IN ('active', 'inactive', 'pending')")

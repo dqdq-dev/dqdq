@@ -15,8 +15,8 @@ from dqdq.reporting import generate_html_report
 customers = pd.DataFrame({
     "customer_id": [1, 2, 3, 4, 5, None],  # Missing ID
     "email": [
-        "alice@example.com", 
-        "bob@example.com", 
+        "alice@example.com",
+        "bob@example.com",
         "invalid-email",  # Invalid format
         "alice@example.com",  # Duplicate
         "charlie@example.com",
@@ -35,49 +35,49 @@ checks = [
     NotNull(column="customer_id", name="Customer ID is required"),
     NotNull(column="email", name="Email is required"),
     NotNull(column="first_name", name="First name is required"),
-    
+
     # Uniqueness checks
     Unique(column="customer_id", name="Customer IDs must be unique"),
     Unique(column="email", name="Email addresses must be unique"),
-    
+
     # Format validation
     SQLCheck(
         name="Valid email format",
         query="""
-        SELECT customer_id, email 
-        FROM df 
-        WHERE email IS NOT NULL 
+        SELECT customer_id, email
+        FROM df
+        WHERE email IS NOT NULL
         AND (email NOT LIKE '%@%.%' OR email LIKE '%@%@%')
         """
     ),
-    
+
     # Business rules
     SQLCheck(
         name="Valid age range",
         query="SELECT customer_id, age FROM df WHERE age < 0 OR age > 120"
     ),
-    
+
     SQLCheck(
         name="No empty last names",
         query="SELECT customer_id, last_name FROM df WHERE TRIM(last_name) = ''"
     ),
-    
+
     SQLCheck(
         name="Registration date not in future",
         query="""
-        SELECT customer_id, registration_date 
-        FROM df 
+        SELECT customer_id, registration_date
+        FROM df
         WHERE registration_date > CURRENT_DATE
         """
     ),
-    
+
     # Contact information validation
     SQLCheck(
         name="At least one contact method",
         query="""
-        SELECT customer_id 
-        FROM df 
-        WHERE (email IS NULL OR TRIM(email) = '') 
+        SELECT customer_id
+        FROM df
+        WHERE (email IS NULL OR TRIM(email) = '')
         AND (phone IS NULL OR TRIM(phone) = '')
         """
     )
@@ -149,7 +149,7 @@ checks = [
     NotNull(table="orders", column="customer_id", name="Orders must have customer ID"),
     NotNull(table="orders", column="product_id", name="Orders must have product ID"),
     Unique(table="orders", column="id", name="Order IDs must be unique"),
-    
+
     # Referential integrity
     SQLCheck(
         name="Valid customer references",
@@ -160,9 +160,9 @@ checks = [
         WHERE c.id IS NULL
         """
     ),
-    
+
     SQLCheck(
-        name="Valid product references", 
+        name="Valid product references",
         query="""
         SELECT o.id, o.product_id
         FROM orders o
@@ -170,13 +170,13 @@ checks = [
         WHERE p.id IS NULL
         """
     ),
-    
+
     # Business logic validation
     SQLCheck(
         name="Positive quantities only",
         query="SELECT id, quantity FROM orders WHERE quantity <= 0"
     ),
-    
+
     SQLCheck(
         name="Order total matches calculation",
         query="""
@@ -186,7 +186,7 @@ checks = [
         WHERE ABS(total - (quantity * unit_price)) > 0.01
         """
     ),
-    
+
     SQLCheck(
         name="Sufficient inventory",
         query="""
@@ -196,7 +196,7 @@ checks = [
         WHERE o.quantity > p.stock
         """
     ),
-    
+
     # Price consistency
     SQLCheck(
         name="Order prices match product prices",
@@ -252,7 +252,7 @@ transactions = pd.DataFrame({
     "transaction_type": ["credit", "debit", "credit", "invalid_type", "credit"],  # Invalid type
     "timestamp": [
         "2023-01-15 10:30:00",
-        "2023-01-15 11:45:00", 
+        "2023-01-15 11:45:00",
         "2023-01-15 14:20:00",
         "2023-01-15 16:10:00",
         "2025-01-15 09:00:00"  # Future date
@@ -265,13 +265,13 @@ transactions = pd.DataFrame({
 checks = [
     # Critical data integrity (will stop processing)
     NotNull(
-        column="transaction_id", 
+        column="transaction_id",
         name="Transaction ID is mandatory",
         severity=SeverityLevel.CRITICAL
     ),
     NotNull(
         column="account_id",
-        name="Account ID is mandatory", 
+        name="Account ID is mandatory",
         severity=SeverityLevel.CRITICAL
     ),
     Unique(
@@ -279,55 +279,55 @@ checks = [
         name="Transaction IDs must be unique",
         severity=SeverityLevel.CRITICAL
     ),
-    
+
     # Business rule violations (critical)
     SQLCheck(
         name="No zero-amount transactions",
         query="SELECT * FROM df WHERE amount = 0",
         severity=SeverityLevel.CRITICAL
     ),
-    
+
     SQLCheck(
         name="Valid transaction types",
         query="""
-        SELECT transaction_id, transaction_type 
-        FROM df 
+        SELECT transaction_id, transaction_type
+        FROM df
         WHERE transaction_type NOT IN ('credit', 'debit', 'transfer')
         """,
         severity=SeverityLevel.CRITICAL
     ),
-    
+
     SQLCheck(
         name="No future transactions",
         query="""
         SELECT transaction_id, timestamp
-        FROM df 
+        FROM df
         WHERE timestamp > CURRENT_TIMESTAMP
         """,
         severity=SeverityLevel.CRITICAL
     ),
-    
+
     # Data quality warnings (log but don't stop)
     SQLCheck(
         name="Transactions should have descriptions",
         query="""
-        SELECT transaction_id 
-        FROM df 
+        SELECT transaction_id
+        FROM df
         WHERE description IS NULL OR TRIM(description) = ''
         """,
         severity=SeverityLevel.WARNING
     ),
-    
+
     SQLCheck(
         name="Large transaction amounts",
         query="""
         SELECT transaction_id, amount
-        FROM df 
+        FROM df
         WHERE ABS(amount) > 10000
         """,
         severity=SeverityLevel.WARNING
     ),
-    
+
     # Audit checks
     SQLCheck(
         name="Consistent currency usage",
@@ -350,14 +350,14 @@ print("=== FINANCIAL DATA VALIDATION ===")
 if results.critical_failures_count > 0:
     print("🚨 CRITICAL ISSUES FOUND - PROCESSING STOPPED")
     print(f"Critical failures: {results.critical_failures_count}")
-    
+
     for failure in results.critical_failures:
         print(f"\n❌ {failure.check.name}")
         if failure.df_result is not None:
             print(f"   Affected records: {len(failure.df_result)}")
             print("   Sample data:")
             print(failure.df_result.head(3))
-    
+
     # In a real system, you might raise an exception here
     # raise Exception("Critical data quality issues prevent processing")
 
@@ -365,7 +365,7 @@ elif results.warning_failures_count > 0:
     print("⚠️  DATA QUALITY WARNINGS FOUND")
     print(f"Warnings: {results.warning_failures_count}")
     print("Processing can continue but issues should be reviewed.")
-    
+
     for warning in results.warning_failures:
         print(f"\n⚠️  {warning.check.name}")
         if warning.df_result is not None:
@@ -402,7 +402,7 @@ logger = logging.getLogger(__name__)
 
 def validate_data_pipeline(df, stage_name):
     """Validate data at different pipeline stages."""
-    
+
     # Define stage-specific checks
     if stage_name == "raw_data":
         checks = [
@@ -410,9 +410,9 @@ def validate_data_pipeline(df, stage_name):
             SQLCheck(
                 name="No completely empty rows",
                 query="""
-                SELECT * FROM df 
-                WHERE id IS NULL 
-                AND name IS NULL 
+                SELECT * FROM df
+                WHERE id IS NULL
+                AND name IS NULL
                 AND value IS NULL
                 """
             )
@@ -442,68 +442,68 @@ def validate_data_pipeline(df, stage_name):
         ]
     else:
         raise ValueError(f"Unknown pipeline stage: {stage_name}")
-    
+
     # Run validation
     results = validate(checks=checks, backend="pandas", df=df)
-    
+
     # Log results
     logger.info(f"Validation for {stage_name}: {results}")
-    
+
     # Handle failures
     if not results.all_passed():
         logger.warning(f"Data quality issues in {stage_name}")
-        
+
         # Generate report for failed stage
         html_report = generate_html_report(
             results,
             title=f"Data Quality Issues - {stage_name}",
             description=f"Issues found during {stage_name} validation"
         )
-        
+
         report_filename = f"dq_issues_{stage_name}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.html"
         with open(report_filename, "w") as f:
             f.write(html_report)
-        
+
         logger.info(f"Issue report saved: {report_filename}")
-    
+
     return results
 
 # Simulate data pipeline
 def run_data_pipeline():
     """Simulate a data processing pipeline with validation at each stage."""
-    
+
     # Stage 1: Raw data (with quality issues)
     raw_data = pd.DataFrame({
         "id": [1, 2, None, 4, 5],
         "name": ["alice", "bob", "charlie", "", "eve"],
         "value": [100, -50, 200, 1500, 300]  # Negative and out-of-range values
     })
-    
+
     logger.info("Stage 1: Validating raw data")
     raw_results = validate_data_pipeline(raw_data, "raw_data")
-    
+
     # Stage 2: Data cleaning
     cleaned_data = raw_data.copy()
     cleaned_data = cleaned_data.dropna(subset=["id"])  # Remove rows with null IDs
     cleaned_data["name"] = cleaned_data["name"].str.upper().str.strip()  # Clean names
     cleaned_data = cleaned_data[cleaned_data["name"] != ""]  # Remove empty names
     cleaned_data["value"] = cleaned_data["value"].clip(0, 1000)  # Fix value ranges
-    
+
     logger.info("Stage 2: Validating cleaned data")
     cleaned_results = validate_data_pipeline(cleaned_data, "cleaned_data")
-    
+
     # Stage 3: Final validation
     final_data = cleaned_data.dropna()  # Remove any remaining nulls
-    
+
     logger.info("Stage 3: Final validation")
     final_results = validate_data_pipeline(final_data, "final_data")
-    
+
     # Pipeline summary
     logger.info("=== PIPELINE SUMMARY ===")
     logger.info(f"Raw data issues: {raw_results.failed_checks_count}")
     logger.info(f"Cleaned data issues: {cleaned_results.failed_checks_count}")
     logger.info(f"Final data issues: {final_results.failed_checks_count}")
-    
+
     if final_results.all_passed():
         logger.info("✅ Pipeline completed successfully!")
         return final_data

@@ -52,16 +52,17 @@ class ReportConfig:
 @dataclass
 class ReportContent:
     """Container for generated report content that can be printed or returned"""
+
     header: Optional[str] = None
     summary: Optional[str] = None
     checks: Optional[str] = None
     rich_renderables: Optional[list] = None  # For Rich components
-    
+
     def to_plain_text(self) -> str:
         """Convert to plain text string"""
         parts = [self.header, self.summary, self.checks]
         return "\n".join(filter(None, parts))
-    
+
     def has_rich_content(self) -> bool:
         """Check if Rich renderables are available"""
         return self.rich_renderables is not None and len(self.rich_renderables) > 0
@@ -219,7 +220,7 @@ class ValidationResult:
     def _build_report_content(self, config: ReportConfig) -> ReportContent:
         """Build all report content incrementally before printing/returning"""
         content = ReportContent()
-        
+
         if config.use_rich:
             content.rich_renderables = self._build_rich_renderables(config)
         else:
@@ -229,7 +230,7 @@ class ValidationResult:
                 content.summary = self._build_summary_text(config)
             if config.show_checks:
                 content.checks = self._build_checks_text(config)
-        
+
         return content
 
     def _print_content(self, content: ReportContent) -> None:
@@ -244,7 +245,7 @@ class ValidationResult:
     def _build_rich_renderables(self, config: ReportConfig) -> list:
         """Build list of Rich renderables"""
         renderables = []
-        
+
         if config.show_header and not config.compact_mode:
             renderables.append(self._build_rich_header(config))
             renderables.append("")  # Empty line
@@ -254,7 +255,7 @@ class ValidationResult:
             status_text = self._get_status_text()
             renderables.append(Text(status_text, justify="center"))
             renderables.append("")
-            
+
             # Add summary panel
             renderables.append(self._build_rich_summary_panel(config))
             renderables.append("")
@@ -263,7 +264,7 @@ class ValidationResult:
             checks_panel = self._build_rich_checks_panel(config)
             if checks_panel:
                 renderables.append(checks_panel)
-                
+
                 # Add details if requested
                 details_panels = self._build_rich_details_panels(config)
                 if details_panels:
@@ -280,11 +281,7 @@ class ValidationResult:
         header_text = Text(f"{title}", style="bold white")
         timestamp_text = Text(f"Generated: {ts}", style="dim white")
 
-        return Panel(
-            Text.assemble(header_text, "\n", timestamp_text), 
-            border_style="blue", 
-            padding=(1, 2)
-        )
+        return Panel(Text.assemble(header_text, "\n", timestamp_text), border_style="blue", padding=(1, 2))
 
     def _get_status_text(self) -> str:
         """Get the main status text with emoji"""
@@ -296,7 +293,7 @@ class ValidationResult:
     def _build_rich_summary_panel(self, config: ReportConfig) -> Panel:
         """Build Rich summary panel"""
         border_style = "green" if self.all_passed() else "red"
-        
+
         # Create summary table
         summary_table = Table(show_header=False, box=None, padding=(0, 1))
         summary_table.add_column(style="cyan", justify="left")
@@ -320,12 +317,7 @@ class ValidationResult:
         else:
             summary_table.add_row("Execution errors:", f"[dim]{self.execution_errors_count}[/dim]")
 
-        return Panel(
-            Columns([summary_table], expand=True), 
-            title="Summary", 
-            border_style=border_style, 
-            padding=(1, 2)
-        )
+        return Panel(Columns([summary_table], expand=True), title="Summary", border_style=border_style, padding=(1, 2))
 
     def _build_rich_checks_panel(self, config: ReportConfig) -> Optional[Panel]:
         """Build Rich checks panel"""
@@ -381,7 +373,7 @@ class ValidationResult:
             result_cell = "[green]✓[/green]"
 
         row_data = [status_cell, severity_cell, check_name, result_cell]
-        
+
         if config.show_execution_times:
             time_cell = f"{result.execution_time:.2f}s" if hasattr(result, "execution_time") else "-"
             row_data.append(time_cell)
@@ -392,10 +384,10 @@ class ValidationResult:
         """Build Rich details panels"""
         if not config.show_details:
             return []
-            
+
         panels = []
         filtered_results = self._get_filtered_results(config)
-        
+
         for result in filtered_results:
             details_content = self._build_result_details_content(result, config)
             if details_content:
@@ -406,7 +398,7 @@ class ValidationResult:
                     padding=(1, 2),
                 )
                 panels.append(panel)
-        
+
         return panels
 
     def _build_result_details_content(self, result: CheckResult, config: ReportConfig) -> list[str]:
@@ -469,11 +461,11 @@ class ValidationResult:
                 parts.extend(self._build_check_details_text(result, config))
                 if not config.compact_mode:
                     parts.append("")
-        
+
         if not config.compact_mode and parts and parts[-1] == "":
             parts.pop()
             parts.append("-" * 40)
-        
+
         return "\n".join(parts)
 
     def _build_check_line_text(self, result: CheckResult, config: ReportConfig) -> str:
@@ -504,7 +496,7 @@ class ValidationResult:
         """Build check details for plain text"""
         indent = "  " if not config.compact_mode else ""
         lines = []
-        
+
         if result.status == CheckResultStatus.EXECUTION_ERROR and result.details:
             lines.append(f"{indent}Details: {result.details}")
         elif result.status == CheckResultStatus.FAILED:
@@ -517,7 +509,7 @@ class ValidationResult:
                 lines.append(f"{indent}Details: {result.details}")
         elif result.status == CheckResultStatus.PASSED and result.details:
             lines.append(f"{indent}Details: {result.details}")
-        
+
         return lines
 
     # Helper methods

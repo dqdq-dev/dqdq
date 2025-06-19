@@ -1,6 +1,6 @@
 # Is it safe to use dynamic SQL?
 
-**TL;DR:** 
+**TL;DR:**
 - Safe for ETL pipelines where developers control the SQL statement entirely, i.e. no external input reaches it.
 - Not safe for user-facing applications that take external input.
 
@@ -8,7 +8,7 @@ ___
 
 SQL injection is a critical security concern when __**user input**__ flows into SQL queries, but the risk profile differs significantly between user-facing applications and internal ETL workflows.
 
-Unfortunately, such security concerns are often a) used as a weaponized fig-leaf to attack somethign b) taken out of a context where they make sense and applied to another context where they do not. So let's address this concern.
+Unfortunately, such security concerns are often a) used as a weaponized fig-leaf to attack something b) taken out of a context where they make sense and applied to another context where they do not. So let's address this concern.
 
 ## ETL pipelines and data workflows: ✅ Generally Safe*
 
@@ -20,7 +20,7 @@ If you're comfortable writing dynamic SQL like the following in your existing da
 # PySpark
 spark.sql(f"SELECT * FROM events WHERE date >= '{start_date}'")
 
-# DuckDB + Polars  
+# DuckDB + Polars
 con.execute(f"SELECT * FROM {table_name} WHERE status = 'active'").pl()
 
 # This library follows the same pattern
@@ -54,7 +54,7 @@ An example:
 # `query` is an unsanitized input parameter to the script
 spark.sql(query)
 ```
-This would give an attacker, who is priviledged to execute this script but not manipulate it, attack surface to execute any query he wants with the job's permissions. Note though, that this has nothing to do with `hyperdq` in particular, but is a more general concern that needs to be handled separately.
+This would give an attacker, who is privileged to execute this script but not manipulate it, attack surface to execute any query he wants with the job's permissions. Note though, that this has nothing to do with `hyperdq` in particular, but is a more general concern that needs to be handled separately.
 
 In contrast:
 ```python

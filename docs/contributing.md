@@ -28,7 +28,7 @@ There are many ways to contribute to dqdq:
    # Create a virtual environment
    python -m venv venv
    source venv/bin/activate  # On Windows: venv\Scripts\activate
-   
+
    # Install development dependencies
    pip install -e .[all,dev]
    ```
@@ -132,20 +132,20 @@ from dqdq.results import ValidationResult
 
 
 def validate_data(
-    checks: List[BaseCheck], 
-    data: Any, 
+    checks: List[BaseCheck],
+    data: Any,
     backend: Optional[str] = None
 ) -> ValidationResult:
     """Validate data using the specified checks.
-    
+
     Args:
         checks: List of checks to run
         data: Data to validate
         backend: Backend to use for validation
-        
+
     Returns:
         ValidationResult containing check outcomes
-        
+
     Raises:
         ValueError: If no valid backend is found
     """
@@ -182,19 +182,19 @@ class TestSQLCheck:
         """Test that SQLCheck passes when query returns no rows."""
         df = pd.DataFrame({"id": [1, 2, 3], "value": [10, 20, 30]})
         check = SQLCheck("No negatives", "SELECT * FROM df WHERE value < 0")
-        
+
         results = validate(checks=[check], backend="pandas", df=df)
-        
+
         assert results.all_passed()
         assert results.passed_checks_count == 1
-    
+
     def test_sql_check_fails_with_results(self):
         """Test that SQLCheck fails when query returns rows."""
         df = pd.DataFrame({"id": [1, 2, 3], "value": [10, -5, 30]})
         check = SQLCheck("No negatives", "SELECT * FROM df WHERE value < 0")
-        
+
         results = validate(checks=[check], backend="pandas", df=df)
-        
+
         assert not results.all_passed()
         assert results.failed_checks_count == 1
         assert len(results.failed_checks[0].df_result) == 1

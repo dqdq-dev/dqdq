@@ -85,4 +85,3 @@ class MyCheck(BaseCheck):
     @property
     def computed_name(self) -> str:
         return self.name or self.__class__.__name__
-    

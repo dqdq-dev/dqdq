@@ -1,4 +1,4 @@
-from typing import Union, Optional
+from typing import Optional, Union
 
 import awswrangler as wr
 import boto3
@@ -29,11 +29,16 @@ def write_failed_check_results_to_s3(
             boto3_session=session,
         )
 
+
 def _clean_check_name(check_name: str) -> str:
     return check_name.replace(" ", "_").replace(":", "").replace(".", "_")
 
 
-def _generate_s3_path(check_name: str, bucket_name: str, bucket_key_prefix: Optional[str] = None, ) -> str:
+def _generate_s3_path(
+    check_name: str,
+    bucket_name: str,
+    bucket_key_prefix: Optional[str] = None,
+) -> str:
     cleaned__check_name = _clean_check_name(check_name)
 
     if bucket_key_prefix is not None:

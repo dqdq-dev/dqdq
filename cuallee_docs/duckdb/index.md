@@ -32,7 +32,7 @@ What this means, is that `cuallee` uses the following data type to interact with
 
 ### `DuckDBPyRelation`
 
-`cuallee` does not support the relational API as of version `0.10.3`. Implenting it, will depend on the parity of functionality with the native `SQL` API in DuckDb. Currently not all the operations supported in the native `SQL` API of duckdb are available through the relational API, and therefore it has limitations when trying to match their siblings for instance with PySpark or Pandas.
+`cuallee` does not support the relational API as of version `0.10.3`. Implementing it, will depend on the parity of functionality with the native `SQL` API in DuckDb. Currently not all the operations supported in the native `SQL` API of duckdb are available through the relational API, and therefore it has limitations when trying to match their siblings for instance with PySpark or Pandas.
 
 
 !!! danger "Not Supported"

@@ -32,7 +32,7 @@
 **Source Code:** (insert link)
 ___
 
-HyperDQ is made by data practicioners for data practicioners. It puts the developer experience first by offering simplicity, flexibility and comprehensive documentation.
+HyperDQ is made by data practitioners for data practitioners. It puts the developer experience first by offering simplicity, flexibility and comprehensive documentation.
 
 This page compares it with other data quality libraries.
 
@@ -41,7 +41,7 @@ This page compares it with other data quality libraries.
 `HyperDQ` works with Dataframes (in-memory) as well as remote data sources (without loading data into memory). See the docs (insert link) or examples (insert link) for details on supported backends.
 
 
- Support | Type | API 
+ Support | Type | API
 ---|---|---
 ✅ | Dataframe | Polars
 ✅ | Dataframe| Pandas
@@ -59,7 +59,7 @@ This page compares it with other data quality libraries.
 
 - Developer experience first
     - Simple API, allowing you to speed up development
-    - Flexibile checks, no getting stuck on edge cases
+    - Flexible checks, no getting stuck on edge cases
     - Error messages that actually tell you what's wrong
 - Data Quality Tests
     - Using your own SQL queries, as simple or as complex as required
@@ -176,7 +176,7 @@ print(html_report)
 # <html>
 # ...
 # </html>
-# File can be opened in browser or sent as email content, attachement...
+# File can be opened in browser or sent as email content, attachment...
 ```
 
 ![](docs/img/validation_report.png "Python Data Quality Validation Report")
@@ -206,7 +206,7 @@ There you also find corresponding tutorials. For each tutorial the code is also 
 
 ### Feature: Using Multiple Datasets
 
-`HyperDQ` allows you to validate multiple dataframes or tables at once, including joins and subqueries. This can be used for integrety checks like the following:
+`HyperDQ` allows you to validate multiple dataframes or tables at once, including joins and subqueries. This can be used for integrity checks like the following:
 
 ```python
 import polars as pl
@@ -234,7 +234,7 @@ Tutorial:
 [Control Flow]() means implementing different based on check results and their severity.
 
 For example, you might want to:
--  send an email alert to the dev team, when a set of low severity checks failed, 
+-  send an email alert to the dev team, when a set of low severity checks failed,
 - but send one to the dev team and also to downstream data teams when another set of critical check failed
 
 This is just one out of many workflows `HyperDQ` handles out-of-the-box:
@@ -350,7 +350,7 @@ Tutorials:
 
 You could implement your checks just using the `SQLCheck` since it offers the same flexibility that SQL does. For convenienve `HyperDQ` also offers the following built-in and unit-tested checks.
 
-The examples shown are for the single df use case. For multi-df or remote use cases they are almost the same, just add the `table=` argument. Only `SQLCheck` never needs a `table=` argument. Also see [`examples/checks`](examples/checks) for example implementations. 
+The examples shown are for the single df use case. For multi-df or remote use cases they are almost the same, just add the `table=` argument. Only `SQLCheck` never needs a `table=` argument. Also see [`examples/checks`](examples/checks) for example implementations.
 
  Check | Description | Example (single df)
 ---|---|---
@@ -363,7 +363,7 @@ The examples shown are for the single df use case. For multi-df or remote use ca
  `NotNull` | Column should not have missing values | NotNull(column="")
  `NotNullAnd` | Combination of columns should have at least one non-NULL value | NotNullAnd(columns=["",...])
  `NotNullOr` | Combination of columns should not have a single non-NULL value | NotNullOr(columns=["",...])
- 
+
 # FAQ
 
 ## Which SQL dialect is being used?
@@ -375,7 +375,7 @@ For a complete list, see this page (insert link) on supported dataframes and oth
 
 ## I only use Pandas. Will dqdq install Pyspark?
 
-No. `dqdq` works across many dataset types but avoids installing unneeded dependencies. 
+No. `dqdq` works across many dataset types but avoids installing unneeded dependencies.
 
 When you try to use a `Backend` for which dependencies are missing in your Python environment, you will get a custom error saying that you need to install them first.
 
@@ -386,7 +386,7 @@ No, but you can reuse the same checks you already wrote by simply changing the a
 ## What about SQL injections?
 
 The short answer:
-- using this library for ETL pipelines and data workflows ✅ 
+- using this library for ETL pipelines and data workflows ✅
 - using this library for web applications ❌
 
 For more on this topic, you can read this (insert link).
@@ -500,7 +500,7 @@ You could also use the following properties for custom messages (alerts, logs,..
 
 #### Counts
 
- Property | Description 
+ Property | Description
 |------|-------------|
  `results.total_checks_count` | Number of all checks.
 | `results.passed_checks_count` | Number of passed checks.|
@@ -512,7 +512,7 @@ You could also use the following properties for custom messages (alerts, logs,..
 
 ## Programmatic postprocessing
 
-The `CheckResult` object also has the following properties to make custom programmatic postprocessing easier. 
+The `CheckResult` object also has the following properties to make custom programmatic postprocessing easier.
 
 This tutorial (insert link) shows an example.
 

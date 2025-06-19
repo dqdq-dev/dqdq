@@ -305,21 +305,21 @@
             flex-shrink: 0;
         }
 
-        .mobile-card-status.pass { 
-            background: transparent; 
-            color: #22C55E; 
+        .mobile-card-status.pass {
+            background: transparent;
+            color: #22C55E;
         }
-        .mobile-card-status.warning { 
-            background: transparent; 
-            color: #F59E0B; 
+        .mobile-card-status.warning {
+            background: transparent;
+            color: #F59E0B;
         }
-        .mobile-card-status.error { 
-            background: transparent; 
-            color: #EF4444; 
+        .mobile-card-status.error {
+            background: transparent;
+            color: #EF4444;
         }
-        .mobile-card-status.execution-error { 
-            background: transparent; 
-            color: #B91C1C; 
+        .mobile-card-status.execution-error {
+            background: transparent;
+            color: #B91C1C;
         }
 
         .mobile-card-time {
@@ -558,23 +558,23 @@
             </div>
             <div class="mobile-card-time">{{ result.execution_time | round(2) }}s</div>
         </div>
-        
+
         <div class="mobile-card-title">{{ result.check.computed_name }}</div>
-        
+
         {% if result.error_message %}
         <div class="mobile-card-error">{{ result.error_message }}</div>
         {% endif %}
-        
+
         <div class="mobile-card-buttons">
             {% if result|get_status_class in ['error', 'warning'] %}
             <button class="toggle-btn" onclick="toggleMobileDetail(this, 'failures')">Sample Rows</button>
             {% endif %}
-            
+
             {% if result.details is not none %}
             <button class="toggle-btn" onclick="toggleMobileDetail(this, 'query')">Details</button>
             {% endif %}
         </div>
-        
+
         <div class="mobile-detail-content" style="display: none;">
             <div class="sql-query-content" style="display: none;">{{ result.details }}</div>
             <div class="failures-content" style="display: none;">

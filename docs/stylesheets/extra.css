@@ -132,7 +132,7 @@
     .feature-grid {
         grid-template-columns: 1fr;
     }
-    
+
     .md-typeset table:not([class]) {
         font-size: 0.8rem;
     }
@@ -143,7 +143,7 @@
     .feature-card {
         border-color: var(--md-default-fg-color--lightest);
     }
-    
+
     .highlight-box {
         background-color: rgba(255, 255, 255, 0.05);
     }
@@ -156,7 +156,7 @@
     .md-footer {
         display: none;
     }
-    
+
     .md-content {
         margin: 0;
     }

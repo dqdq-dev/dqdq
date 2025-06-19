@@ -24,7 +24,7 @@ It validates the _completeness_ attribute of a data set. It confirms that a colu
         import numpy as np
         from cuallee import Check, CheckLevel
 
-        df = daft.from_pydict({"id": np.arange(10)})
+        df = daft.from_pydict({"id": np.arrange(10)})
         check = Check(CheckLevel.WARNING, "CompletePredicate")
         check.is_complete("id")
 

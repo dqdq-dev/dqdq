@@ -187,7 +187,7 @@ for check_result in results.failed_checks:
     if check_result.df_result is not None:
         print("Failed rows:")
         print(check_result.df_result)
-        
+
         # Convert to pandas for analysis
         failed_df = check_result.df_result.to_pandas()  # If using Polars
         print(f"Failed row count: {len(failed_df)}")
@@ -241,12 +241,12 @@ def custom_report(results):
     lines.append("=" * 50)
     lines.append("DATA QUALITY VALIDATION REPORT")
     lines.append("=" * 50)
-    
+
     # Summary
     lines.append(f"Total Checks: {results.total_checks_count}")
     lines.append(f"Status: {'PASS' if results.all_passed() else 'FAIL'}")
     lines.append("")
-    
+
     # Failed checks only
     if results.failed_checks:
         lines.append("FAILED CHECKS:")
@@ -256,11 +256,11 @@ def custom_report(results):
             if check.df_result is not None:
                 lines.append(f"   Failed rows: {len(check.df_result)}")
         lines.append("")
-    
+
     # Passed checks
     if results.passed_checks:
         lines.append(f"✅ {len(results.passed_checks)} checks passed")
-    
+
     return "\n".join(lines)
 
 # Use custom report
@@ -282,17 +282,17 @@ def send_failure_notification(results):
     if not results.all_passed():
         # Generate HTML report
         html_report = generate_html_report(results)
-        
+
         # Create email
         msg = MIMEMultipart('alternative')
         msg['Subject'] = "Data Quality Check Failed"
         msg['From'] = "data-team@company.com"
         msg['To'] = "alerts@company.com"
-        
+
         # Add HTML report as attachment
         html_part = MIMEText(html_report, 'html')
         msg.attach(html_part)
-        
+
         # Send email (configure SMTP settings)
         # smtp_server.send_message(msg)
 
@@ -323,7 +323,7 @@ def post_to_slack(results, webhook_url):
                             "short": True
                         },
                         {
-                            "title": "Total Checks", 
+                            "title": "Total Checks",
                             "value": str(results.total_checks_count),
                             "short": True
                         }
@@ -331,7 +331,7 @@ def post_to_slack(results, webhook_url):
                 }
             ]
         }
-        
+
         requests.post(webhook_url, json=message)
 
 # Use in your pipeline
@@ -350,7 +350,7 @@ from datetime import datetime
 def log_results_to_db(results, db_path="data_quality.db"):
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
-    
+
     # Create table if not exists
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS validation_runs (
@@ -363,10 +363,10 @@ def log_results_to_db(results, db_path="data_quality.db"):
             overall_status TEXT
         )
     """)
-    
+
     # Insert run summary
     cursor.execute("""
-        INSERT INTO validation_runs 
+        INSERT INTO validation_runs
         (timestamp, total_checks, passed_checks, failed_checks, execution_errors, overall_status)
         VALUES (?, ?, ?, ?, ?, ?)
     """, (
@@ -377,7 +377,7 @@ def log_results_to_db(results, db_path="data_quality.db"):
         results.execution_errors_count,
         "PASS" if results.all_passed() else "FAIL"
     ))
-    
+
     conn.commit()
     conn.close()
 
@@ -462,27 +462,27 @@ summary_df.to_csv(f"{report_dir}/dq_summary_{timestamp}.csv", index=False)
 def executive_summary(results):
     """Generate an executive summary for stakeholders"""
     status = "✅ PASSED" if results.all_passed() else "❌ FAILED"
-    
+
     summary = f"""
     DATA QUALITY EXECUTIVE SUMMARY
     ==============================
-    
+
     Overall Status: {status}
-    
+
     Summary:
     - Total Checks: {results.total_checks_count}
     - Passed: {results.passed_checks_count}
     - Failed: {results.failed_checks_count}
     - Critical Issues: {results.critical_failures_count}
     - Warnings: {results.warning_failures_count}
-    
+
     """
-    
+
     if results.critical_failures_count > 0:
         summary += "CRITICAL ISSUES REQUIRING IMMEDIATE ATTENTION:\n"
         for failure in results.critical_failures:
             summary += f"- {failure.check.name}\n"
-    
+
     return summary
 
 print(executive_summary(results))
@@ -494,22 +494,22 @@ print(executive_summary(results))
 def technical_report(results):
     """Generate detailed technical report for data engineers"""
     report = []
-    
+
     for check_result in results.total_checks:
         report.append(f"Check: {check_result.check.name}")
         report.append(f"Status: {check_result.status}")
         report.append(f"Severity: {check_result.check.severity}")
-        
+
         if hasattr(check_result.check, 'query'):
             report.append(f"Query: {check_result.check.query}")
-        
+
         if check_result.status == "FAILED" and check_result.df_result is not None:
             report.append(f"Failed rows: {len(check_result.df_result)}")
             report.append("Sample failed data:")
             report.append(str(check_result.df_result.head(3)))
-        
+
         report.append("-" * 50)
-    
+
     return "\n".join(report)
 
 print(technical_report(results))

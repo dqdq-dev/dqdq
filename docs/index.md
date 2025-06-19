@@ -28,12 +28,12 @@
 
 ## Key Features
 
-✅ **DataFrame Agnostic** - Works with Pandas, Polars, and PySpark  
-✅ **SQL-First Approach** - Write custom checks using familiar SQL syntax  
-✅ **Built-in Checks** - Common validations like null checks, uniqueness, etc.  
-✅ **Rich Reporting** - HTML reports, console output, and programmatic access  
-✅ **Multi-table Support** - Validate across multiple DataFrames with joins  
-✅ **Lightweight** - Minimal dependencies, easy to integrate  
+✅ **DataFrame Agnostic** - Works with Pandas, Polars, and PySpark
+✅ **SQL-First Approach** - Write custom checks using familiar SQL syntax
+✅ **Built-in Checks** - Common validations like null checks, uniqueness, etc.
+✅ **Rich Reporting** - HTML reports, console output, and programmatic access
+✅ **Multi-table Support** - Validate across multiple DataFrames with joins
+✅ **Lightweight** - Minimal dependencies, easy to integrate
 
 ## Supported DataFrame Libraries
 
@@ -70,7 +70,7 @@ checks = [
         query="SELECT * FROM df WHERE id IS NULL"
     ),
     SQLCheck(
-        name="No negative amounts", 
+        name="No negative amounts",
         query="SELECT * FROM df WHERE amount < 0"
     )
 ]
@@ -107,7 +107,7 @@ results.print_custom_report()
 
 !!! tip "The dqdq Convention"
     **A check passes if the SQL query returns 0 rows.**
-    
+
     If the query returns any rows, those rows represent the data quality issues found.
 
 This simple convention makes it intuitive to write checks - just write a query that finds the "bad" data!

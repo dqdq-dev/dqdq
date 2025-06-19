@@ -50,7 +50,7 @@ checks = [
 Backends determine **how** checks are executed. dqdq automatically detects the appropriate backend based on your DataFrame type:
 
 - **Pandas Backend** - Uses DuckDB SQL engine
-- **Polars Backend** - Uses DuckDB SQL engine  
+- **Polars Backend** - Uses DuckDB SQL engine
 - **PySpark Backend** - Uses Spark SQL engine
 - **Athena Backend** - Executes queries on AWS Athena
 
@@ -108,7 +108,7 @@ graph TD
 Each check can have one of three statuses:
 
 - **PASSED** ✅ - Query returned 0 rows (no problems found)
-- **FAILED** ❌ - Query returned 1+ rows (problems found)  
+- **FAILED** ❌ - Query returned 1+ rows (problems found)
 - **ERROR** 💥 - Query failed to execute (syntax error, etc.)
 
 ## Severity Levels
@@ -125,7 +125,7 @@ checks = [
         severity=SeverityLevel.CRITICAL  # Default
     ),
     SQLCheck(
-        name="Prefer to have phone number", 
+        name="Prefer to have phone number",
         query="SELECT * FROM customers WHERE phone IS NULL",
         severity=SeverityLevel.WARNING
     )
@@ -165,15 +165,15 @@ orders = pd.DataFrame({"id": [1, 2], "customer_id": [1, 999]})
 checks = [
     SQLCheck(
         "Valid customer references",
-        """SELECT o.* FROM orders o 
-           LEFT JOIN customers c ON o.customer_id = c.id 
+        """SELECT o.* FROM orders o
+           LEFT JOIN customers c ON o.customer_id = c.id
            WHERE c.id IS NULL"""
     )
 ]
 
 results = validate(
-    checks=checks, 
-    backend="pandas", 
+    checks=checks,
+    backend="pandas",
     dfs={"customers": customers, "orders": orders}
 )
 ```
@@ -198,10 +198,10 @@ Most SQL is identical across backends, but be aware of:
     ```sql
     -- String functions
     SELECT * FROM df WHERE name LIKE '%pattern%'
-    
-    -- Date functions  
+
+    -- Date functions
     SELECT * FROM df WHERE date_col > '2023-01-01'::DATE
-    
+
     -- Array functions
     SELECT * FROM df WHERE list_contains(tags, 'important')
     ```
@@ -211,10 +211,10 @@ Most SQL is identical across backends, but be aware of:
     ```sql
     -- String functions (same)
     SELECT * FROM df WHERE name LIKE '%pattern%'
-    
+
     -- Date functions
     SELECT * FROM df WHERE date_col > DATE('2023-01-01')
-    
+
     -- Array functions
     SELECT * FROM df WHERE array_contains(tags, 'important')
     ```
@@ -226,13 +226,13 @@ dqdq handles errors gracefully:
 ```python
 checks = [
     SQLCheck("Valid syntax", "SELECT * FROM df WHERE id > 0"),
-    SQLCheck("Invalid syntax", "SELCT * FROM df"),  # Typo!
+    SQLCheck("Invalid syntax", "SELECT * FROM df"),  # Typo!
 ]
 
 results = validate(checks=checks, backend="pandas", df=df)
 
 print(f"Passed: {results.passed_checks_count}")
-print(f"Failed: {results.failed_checks_count}")  
+print(f"Failed: {results.failed_checks_count}")
 print(f"Errors: {results.execution_errors_count}")  # 1 error
 ```
 

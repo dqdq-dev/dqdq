@@ -19,7 +19,7 @@ check = SQLCheck(
 
 !!! tip "Remember the Rule"
     **Your query should return rows that represent problems.**
-    
+
     - 0 rows returned = Check PASSED ✅
     - 1+ rows returned = Check FAILED ❌
     - Query error = Check ERROR 💥
@@ -37,16 +37,16 @@ checks = [
         "No missing customer IDs",
         "SELECT * FROM orders WHERE customer_id IS NULL"
     ),
-    
+
     # Multiple column null check
     SQLCheck(
         "Required fields present",
-        """SELECT * FROM customers 
-           WHERE name IS NULL 
-              OR email IS NULL 
+        """SELECT * FROM customers
+           WHERE name IS NULL
+              OR email IS NULL
               OR phone IS NULL"""
     ),
-    
+
     # Empty string check
     SQLCheck(
         "No empty names",
@@ -65,11 +65,11 @@ checks = [
     SQLCheck(
         "Unique email addresses",
         """SELECT email, COUNT(*) as count
-           FROM customers 
-           GROUP BY email 
+           FROM customers
+           GROUP BY email
            HAVING COUNT(*) > 1"""
     ),
-    
+
     # Composite key duplicates
     SQLCheck(
         "Unique order line items",
@@ -78,7 +78,7 @@ checks = [
            GROUP BY order_id, product_id
            HAVING COUNT(*) > 1"""
     ),
-    
+
     # Case-insensitive duplicates
     SQLCheck(
         "Unique usernames (case insensitive)",
@@ -101,19 +101,19 @@ checks = [
         "Valid ages",
         "SELECT * FROM customers WHERE age < 0 OR age > 150"
     ),
-    
+
     # Date ranges
     SQLCheck(
         "Future order dates invalid",
         "SELECT * FROM orders WHERE order_date > CURRENT_DATE"
     ),
-    
+
     # Percentage bounds
     SQLCheck(
         "Valid discount percentages",
         "SELECT * FROM products WHERE discount < 0 OR discount > 100"
     ),
-    
+
     # Logical constraints
     SQLCheck(
         "End date after start date",
@@ -131,30 +131,30 @@ checks = [
     # Email format
     SQLCheck(
         "Valid email format",
-        """SELECT * FROM customers 
-           WHERE email NOT LIKE '%@%.%' 
+        """SELECT * FROM customers
+           WHERE email NOT LIKE '%@%.%'
            OR email LIKE '%@%@%'"""
     ),
-    
+
     # Phone number format (US)
     SQLCheck(
         "Valid US phone format",
-        """SELECT * FROM customers 
+        """SELECT * FROM customers
            WHERE phone NOT REGEXP '^\\+?1?[2-9][0-9]{2}[2-9][0-9]{2}[0-9]{4}$'"""
     ),
-    
+
     # Postal code format
     SQLCheck(
         "Valid ZIP codes",
-        """SELECT * FROM addresses 
+        """SELECT * FROM addresses
            WHERE zip_code NOT REGEXP '^[0-9]{5}(-[0-9]{4})?$'"""
     ),
-    
+
     # URL format
     SQLCheck(
         "Valid website URLs",
-        """SELECT * FROM companies 
-           WHERE website IS NOT NULL 
+        """SELECT * FROM companies
+           WHERE website IS NOT NULL
            AND website NOT LIKE 'http%://%'"""
     )
 ]
@@ -174,7 +174,7 @@ checks = [
            LEFT JOIN customers c ON o.customer_id = c.id
            WHERE c.id IS NULL"""
     ),
-    
+
     # Orphaned records
     SQLCheck(
         "No orphaned order items",
@@ -182,11 +182,11 @@ checks = [
            LEFT JOIN orders o ON oi.order_id = o.id
            WHERE o.id IS NULL"""
     ),
-    
+
     # Valid enum values
     SQLCheck(
         "Valid order status",
-        """SELECT * FROM orders 
+        """SELECT * FROM orders
            WHERE status NOT IN ('pending', 'processing', 'shipped', 'delivered', 'cancelled')"""
     )
 ]
@@ -205,7 +205,7 @@ checks = [
            JOIN products p ON oi.product_id = p.id
            WHERE oi.quantity > p.stock_quantity"""
     ),
-    
+
     # Financial logic
     SQLCheck(
         "Order total matches line items",
@@ -215,14 +215,14 @@ checks = [
            GROUP BY o.id, o.total
            HAVING ABS(o.total - calculated_total) > 0.01"""
     ),
-    
+
     # Temporal logic
     SQLCheck(
         "Logical event sequence",
         """SELECT * FROM user_events
-           WHERE event_type = 'purchase' 
+           WHERE event_type = 'purchase'
            AND user_id NOT IN (
-               SELECT user_id FROM user_events 
+               SELECT user_id FROM user_events
                WHERE event_type = 'registration'
            )"""
     )
@@ -249,7 +249,7 @@ checks = [
            ) t
            WHERE growth_ratio > 5.0"""  # 500% increase
     ),
-    
+
     # Running totals validation
     SQLCheck(
         "Monotonic account balances",
@@ -257,7 +257,7 @@ checks = [
            FROM (
                SELECT account_id, transaction_date,
                       SUM(amount) OVER (
-                          PARTITION BY account_id 
+                          PARTITION BY account_id
                           ORDER BY transaction_date
                       ) as running_balance
                FROM transactions
@@ -276,7 +276,7 @@ check = SQLCheck(
     "Customer lifetime value consistency",
     """
     WITH customer_orders AS (
-        SELECT customer_id, 
+        SELECT customer_id,
                COUNT(*) as order_count,
                SUM(total) as total_spent
         FROM orders
@@ -284,7 +284,7 @@ check = SQLCheck(
     ),
     customer_segments AS (
         SELECT customer_id,
-               CASE 
+               CASE
                    WHEN total_spent > 1000 THEN 'premium'
                    WHEN total_spent > 500 THEN 'standard'
                    ELSE 'basic'
@@ -319,7 +319,7 @@ checks = [
                FROM products
            )"""
     ),
-    
+
     # Percentage-based checks
     SQLCheck(
         "Returns rate not too high",
@@ -350,13 +350,13 @@ checks = [
         "Valid tags",
         "SELECT * FROM posts WHERE NOT list_has_all(tags, ['published'])"
     ),
-    
+
     # JSON operations
     SQLCheck(
         "Valid JSON metadata",
         "SELECT * FROM products WHERE json_extract(metadata, '$.price') IS NULL"
     ),
-    
+
     # Regular expressions
     SQLCheck(
         "Valid product codes",
@@ -376,13 +376,13 @@ checks = [
         "Valid tags",
         "SELECT * FROM posts WHERE NOT array_contains(tags, 'published')"
     ),
-    
-    # JSON operations  
+
+    # JSON operations
     SQLCheck(
         "Valid JSON metadata",
         "SELECT * FROM products WHERE get_json_object(metadata, '$.price') IS NULL"
     ),
-    
+
     # Date functions
     SQLCheck(
         "Recent data only",
@@ -401,16 +401,16 @@ Write queries that perform well:
 # ✅ Good - Uses indexes effectively
 SQLCheck(
     "Recent high-value orders",
-    """SELECT * FROM orders 
-       WHERE order_date >= '2023-01-01' 
+    """SELECT * FROM orders
+       WHERE order_date >= '2023-01-01'
        AND total > 1000"""
 )
 
 # ❌ Avoid - Function calls on every row
 SQLCheck(
     "Recent high-value orders",
-    """SELECT * FROM orders 
-       WHERE YEAR(order_date) >= 2023 
+    """SELECT * FROM orders
+       WHERE YEAR(order_date) >= 2023
        AND total > 1000"""
 )
 ```
@@ -423,7 +423,7 @@ For large datasets, consider limiting results:
 # Limit to first N violations
 SQLCheck(
     "Sample of invalid emails",
-    """SELECT * FROM customers 
+    """SELECT * FROM customers
        WHERE email NOT LIKE '%@%.%'
        LIMIT 1000"""
 )
@@ -431,7 +431,7 @@ SQLCheck(
 # Focus on most severe violations
 SQLCheck(
     "Worst inventory shortfalls",
-    """SELECT * FROM products 
+    """SELECT * FROM products
        WHERE stock_quantity < 0
        ORDER BY stock_quantity
        LIMIT 100"""
@@ -449,7 +449,7 @@ checks = [
         "Valid amounts",
         "SELECT * FROM df WHERE amount < 0"
     ),
-    
+
     # This will continue even if the above fails
     SQLCheck(
         "Valid IDs",
@@ -474,7 +474,7 @@ if results.execution_errors_count > 0:
 # ✅ Good
 SQLCheck("Customer emails must be valid format", query)
 
-# ❌ Avoid  
+# ❌ Avoid
 SQLCheck("Check 1", query)
 ```
 
@@ -507,7 +507,7 @@ checks = [
         "SELECT * FROM accounts WHERE balance < 0",
         severity=SeverityLevel.CRITICAL
     ),
-    
+
     # Nice to have but not blocking
     SQLCheck(
         "Prefer complete customer profiles",

@@ -46,9 +46,9 @@ check = NotNullAnd(columns=["first_name", "last_name", "email"])
 
 This generates SQL equivalent to:
 ```sql
-SELECT * FROM df 
-WHERE first_name IS NULL 
-   OR last_name IS NULL 
+SELECT * FROM df
+WHERE first_name IS NULL
+   OR last_name IS NULL
    OR email IS NULL
 ```
 
@@ -66,9 +66,9 @@ check = NotNullOr(columns=["phone", "email", "address"])
 
 This generates SQL equivalent to:
 ```sql
-SELECT * FROM df 
-WHERE phone IS NULL 
-  AND email IS NULL 
+SELECT * FROM df
+WHERE phone IS NULL
+  AND email IS NULL
   AND address IS NULL
 ```
 
@@ -93,16 +93,16 @@ check2 = Unique(columns=["order_id", "product_id"])
 Single column generates:
 ```sql
 SELECT email, COUNT(*) as count
-FROM df 
-GROUP BY email 
+FROM df
+GROUP BY email
 HAVING COUNT(*) > 1
 ```
 
 Multi-column generates:
 ```sql
 SELECT order_id, product_id, COUNT(*) as count
-FROM df 
-GROUP BY order_id, product_id 
+FROM df
+GROUP BY order_id, product_id
 HAVING COUNT(*) > 1
 ```
 
@@ -159,11 +159,11 @@ checks = [
     # Required fields
     NotNull(column="id"),
     NotNull(column="email"),
-    
+
     # Business rules
     Unique(column="email"),  # No duplicate emails
     NotNullAnd(columns=["first_name", "last_name"]),  # Need full name
-    
+
     # At least one contact method
     NotNullOr(columns=["email", "phone"])
 ]
@@ -189,7 +189,7 @@ checks = [
     NotNull(column="account_id"),
     NotNull(column="amount"),
     NotNull(column="currency"),
-    
+
     # Business rules
     Unique(column="transaction_id"),  # No duplicate transactions
     UniqueAll(),  # No completely identical transactions
@@ -212,13 +212,13 @@ users = pd.DataFrame({
 checks = [
     # Required for registration
     NotNull(column="username"),
-    NotNull(column="email"), 
+    NotNull(column="email"),
     NotNull(column="password_hash"),
-    
+
     # Uniqueness constraints
     Unique(column="username"),
     Unique(column="email"),
-    
+
     # Business logic (would need SQL check for terms_accepted)
 ]
 
@@ -245,16 +245,16 @@ checks = [
     # Customer validation
     NotNull(table="customers", column="id"),
     Unique(table="customers", column="email"),
-    
-    # Order validation  
+
+    # Order validation
     NotNull(table="orders", column="id"),
     NotNull(table="orders", column="customer_id"),
     Unique(table="orders", column="id"),
 ]
 
 results = validate(
-    checks=checks, 
-    backend="pandas", 
+    checks=checks,
+    backend="pandas",
     dfs={"customers": customers, "orders": orders}
 )
 ```
@@ -270,7 +270,7 @@ checks = [
     # Built-in checks for common validations
     NotNull(column="customer_id"),
     Unique(column="email"),
-    
+
     # Custom SQL for business logic
     SQLCheck(
         "Valid age range",
@@ -296,7 +296,7 @@ checks = [
         name="Customer ID is required for all orders"
     ),
     Unique(
-        column="email", 
+        column="email",
         name="Email addresses must be unique across customers"
     )
 ]
@@ -389,7 +389,7 @@ checks = [
     # Simple validations - use built-ins
     NotNull(column="order_id"),
     Unique(column="order_id"),
-    
+
     # Complex business logic - use SQL
     SQLCheck(
         "Order total matches line items",
@@ -417,7 +417,7 @@ NotNull(column="email")  # Uses default name
 checks = [
     # Critical for business operations
     NotNull(column="customer_id", severity=SeverityLevel.CRITICAL),
-    
+
     # Nice to have for analytics
     NotNull(column="marketing_consent", severity=SeverityLevel.WARNING)
 ]
