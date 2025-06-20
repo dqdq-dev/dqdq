@@ -373,7 +373,7 @@ class ValidationResult:
         if result.status == CheckResultStatus.EXECUTION_ERROR:
             result_cell = f"[red]{result.error_message or '(No error message)'}[/red]"
         elif result.status == CheckResultStatus.FAILED:
-            count = len(result.df_result) if result.df_result is not None else 0
+            count = result.df_result.height if result.df_result is not None else 0
             result_cell = f"[red]{count} rows[/red]"
         else:  # PASSED
             result_cell = "[green]✓[/green]"
@@ -414,7 +414,7 @@ class ValidationResult:
         if result.status == CheckResultStatus.EXECUTION_ERROR and result.details:
             details_content.append(f"[red]Error Details:[/red] {result.details}")
         elif result.status == CheckResultStatus.FAILED:
-            if result.df_result is not None and len(result.df_result) > 0:
+            if result.df_result is not None and result.df_result.height > 0:
                 details_content.append("[yellow]Sample of failed rows:[/yellow]")
                 sample = result.df_result.head(config.max_sample_rows)
                 df_str = str(sample)
@@ -493,7 +493,7 @@ class ValidationResult:
         if result.status == CheckResultStatus.EXECUTION_ERROR:
             line += f": {result.error_message or '(No error message)'}"
         elif result.status == CheckResultStatus.FAILED:
-            count = len(result.df_result) if result.df_result is not None else 0
+            count = result.df_result.height if result.df_result is not None else 0
             line += f": Found {count} rows"
         elif result.status == CheckResultStatus.PASSED and config.show_execution_times:
             line += f" (in {result.execution_time:.2f}s)"
@@ -508,7 +508,7 @@ class ValidationResult:
         if result.status == CheckResultStatus.EXECUTION_ERROR and result.details:
             lines.append(f"{indent}Details: {result.details}")
         elif result.status == CheckResultStatus.FAILED:
-            if result.df_result is not None and len(result.df_result) > 0:
+            if result.df_result is not None and result.df_result.height > 0:
                 lines.append(f"{indent}Sample of failed rows:")
                 sample = result.df_result.head(config.max_sample_rows)
                 for line in str(sample).split("\n"):

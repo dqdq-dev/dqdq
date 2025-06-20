@@ -194,7 +194,6 @@ DEP003 = ["dqdq"]
 extend_exclude = ["examples"]
 
 [tool.ty.src]
-root = "./src"
 exclude = [
     "examples",
     "tests/_*"]
