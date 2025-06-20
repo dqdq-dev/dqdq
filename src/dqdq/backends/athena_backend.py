@@ -52,7 +52,7 @@ class AthenaBackend(Backend):
                 boto3_session=self.session,
                 ctas_approach=False,
             )
-            return df["column_name"].tolist()
+            return list(df["column_name"].tolist())
         except Exception:
             describe_query = f"DESCRIBE {table_name}"
             try:
@@ -62,7 +62,7 @@ class AthenaBackend(Backend):
                     boto3_session=self.session,
                     ctas_approach=False,
                 )
-                return df["col_name"].tolist()
+                return list(df["col_name"].tolist())
             except Exception as err2:
                 raise RuntimeError(f"Could not get column information for table {table_name}") from err2
 
