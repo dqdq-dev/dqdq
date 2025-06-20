@@ -1,6 +1,6 @@
 import traceback
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any
 
 import polars as pl
 
@@ -13,44 +13,52 @@ from .base import Backend
 
 
 class BigQueryBackend(Backend):
-    REQUIRED_OPTIONS = ("project_id",)
+    """BigQuery backend that accepts a pre-configured BigQuery client.
 
-    def __init__(self, project_id: str, dataset_id: str = "", credentials: Optional[Any] = None):
-        if not project_id:
-            raise ValueError("BigQueryBackend requires a project_id.")
+    Users are responsible for creating and configuring their own BigQuery client
+    with appropriate credentials and settings.
+    """
 
+    REQUIRED_OPTIONS = ("client",)
+
+    def __init__(self, client: bigquery.Client):
+        """Initialize BigQuery backend with a user-provided client.
+
+        Args:
+            client: A configured google.cloud.bigquery.Client instance
+
+        Raises:
+            ValueError: If client is None or invalid
+            RuntimeError: If client connection test fails
+        """
+        if client is None:
+            raise ValueError("BigQueryBackend requires a valid BigQuery client instance.")
+
+        # Validate that it's actually a BigQuery client
+        if not isinstance(client, bigquery.Client):
+            raise TypeError("Provided client must be a google.cloud.bigquery.Client instance.")
+
+        # Test the connection
         try:
-            if credentials:
-                self.client = bigquery.Client(project=project_id, credentials=credentials)
-            else:
-                self.client = bigquery.Client(project=project_id)
-
-            # Test connection
-            self.client.query("SELECT 1").result()
+            # Simple query to verify connection works
+            client.query("SELECT 1 as test").result()
         except Exception as e:
             raise RuntimeError(
-                "Failed to create a valid BigQuery client. Either provide valid credentials explicitly via `credentials=` or ensure "
-                "that default credentials are configured correctly (e.g., via GOOGLE_APPLICATION_CREDENTIALS environment variable)."
+                "Failed to execute test query with provided BigQuery client. "
+                "Please ensure the client is properly configured with valid credentials and permissions."
             ) from e
 
-        self.project_id = project_id
-        self.dataset_id = dataset_id
+        self.client = client
+        self.project_id = client.project
 
     def validate(self, checks: list[BaseCheck]) -> list[CheckResult]:
+        """Execute validation checks against BigQuery."""
         return [self._run_check(check) for check in checks]
 
     def _get_table_columns(self, table_name: str) -> list[str]:
         """Get all column names for a table."""
-        # Handle table name with dataset prefix
-        if "." in table_name:
-            full_table_name = table_name
-        elif self.dataset_id:
-            full_table_name = f"{self.dataset_id}.{table_name}"
-        else:
-            full_table_name = table_name
-
         try:
-            table_ref = self.client.get_table(full_table_name)
+            table_ref = self.client.get_table(table_name)
             return [field.name for field in table_ref.schema]
         except Exception as err:
             raise RuntimeError(f"Could not get column information for table {table_name}") from err
@@ -200,3 +208,49 @@ def _compile_unique_except_check_query(check: UniqueAllExcept, backend: "BigQuer
         SELECT * FROM duplicate_check
         ORDER BY count_occurrence DESC
     """
+
+
+# Example usage documentation
+"""
+Usage Examples:
+
+1. Basic usage with default credentials:
+```python
+from google.cloud import bigquery
+from your_library import validate, BigQueryBackend
+
+# User creates their own client
+client = bigquery.Client(project="my-project")
+bq_backend = BigQueryBackend(client=client)
+
+results = validate(checks=checks, backend=bq_backend)
+```
+
+2. Usage with explicit credentials:
+```python
+from google.cloud import bigquery
+from google.oauth2 import service_account
+
+# User handles their own authentication
+credentials = service_account.Credentials.from_service_account_file(
+    "path/to/service-account-key.json"
+)
+client = bigquery.Client(project="my-project", credentials=credentials)
+bq_backend = BigQueryBackend(client=client)
+
+results = validate(checks=checks, backend=bq_backend)
+```
+
+3. Usage with user authentication:
+```python
+from google.cloud import bigquery
+from google.auth import default
+
+# User handles authentication method
+credentials, project = default()
+client = bigquery.Client(project=project, credentials=credentials)
+bq_backend = BigQueryBackend(client=client)
+
+results = validate(checks=checks, backend=bq_backend)
+```
+"""

@@ -109,7 +109,7 @@ def get_backend_by_name(name: str, **kwargs: Any) -> Backend:  # noqa: C901
             from .bigquery_backend import BigQueryBackend
 
             ensure_required(BigQueryBackend)
-            return BigQueryBackend(project_id=kwargs["project_id"])
+            return BigQueryBackend(client=kwargs["client"])
 
         elif name == "snowflake":
             try:
