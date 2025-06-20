@@ -15,7 +15,7 @@ from dqdq.backends.base import get_backend_by_name
 from dqdq.checks import NotNull, Unique, SQLCheck
 
 # Example 1: Using default credentials (from environment)
-backend = get_backend_by_name(
+bq_backend = get_backend_by_name(
     "bigquery",
     project_id="your-gcp-project-id",
     dataset_id="your_dataset"  # Optional: default dataset
@@ -60,20 +60,12 @@ checks = [
     )
 ]
 
-# Run the validation
-if __name__ == "__main__":
-    try:
-        results = validate(checks, backend)
+results = validate(checks=checks,
+                   backend=bq_backend)
 
-        # Print results
-        for result in results:
-            print(f"Check: {result.check.computed_name}")
-            print(f"Status: {'PASSED' if result.passed else 'FAILED'}")
-            if not result.passed:
-                print(f"Failed rows: {len(result.df_result)}")
-                if len(result.df_result) > 0:
-                    print(result.df_result.head())
-            print("-" * 50)
-
-    except Exception as e:
-        print(f"Error running BigQuery validation: {e}")
+# Check reporting.py for nicer looking reports
+print(results)
+print("\n\n")
+print(results.report("summary"))
+print("\n\n")
+print(results.report("full"))

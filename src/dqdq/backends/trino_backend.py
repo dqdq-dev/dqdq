@@ -6,11 +6,6 @@ import polars as pl
 
 if TYPE_CHECKING:
     import trino
-else:
-    try:
-        import trino
-    except ImportError:
-        trino = None
 
 from ..checks import BaseCheck, NotNull, NotNullAnd, NotNullOr, SQLCheck, Unique, UniqueAll, UniqueAllExcept
 from ..results import CheckResult, SpecificCheckResult
@@ -198,9 +193,11 @@ def _compile_unique_check_query(check: Unique) -> str:
 def _compile_unique_all_check_query(check: UniqueAll, backend: "TrinoBackend") -> str:
     """Find duplicate rows across all columns."""
     # Get all columns from the table
-    if check.table is None:
+    table = check.table
+    if table is None:
         raise ValueError("UniqueAll check requires a table name")
-    all_columns = backend._get_table_columns(check.table)
+
+    all_columns = backend._get_table_columns(table)
 
     # Quote column names to handle special characters and reserved words
     quoted_columns = [f'"{col}"' for col in all_columns]
@@ -222,9 +219,11 @@ def _compile_unique_all_check_query(check: UniqueAll, backend: "TrinoBackend") -
 
 def _compile_unique_except_check_query(check: UniqueAllExcept, backend: "TrinoBackend") -> str:
     """Find duplicate rows excluding specified columns."""
-    if check.table is None:
+    table = check.table
+    if table is None:
         raise ValueError("UniqueAllExcept check requires a table name")
-    all_columns = backend._get_table_columns(check.table)
+
+    all_columns = backend._get_table_columns(table)
 
     # Filter out the excluded columns
     include_columns = [col for col in all_columns if col not in check.exclude_columns]

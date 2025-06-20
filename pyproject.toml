@@ -4,12 +4,11 @@ version = "0.0.20"
 description = "Data Quality Checks using SQL for Dataframes (Pandas, Polars and Pyspark)"
 readme = "README.md"
 keywords = ['python']
-requires-python = ">=3.9,<4.0"
+requires-python = ">=3.10,<4.0"
 classifiers = [
     "Intended Audience :: Developers",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -69,6 +68,8 @@ dev = [
     "google-cloud-bigquery>=3.34.0",
     "snowflake>=1.5.1",
     "boto3>=1.38.18",
+    "pytest-parametrization>=2022.2.1",
+    "ty>=0.0.1a11",
 ]
 
 [build-system]
@@ -191,3 +192,9 @@ DEP003 = ["dqdq"]
 
 [tool.deptry]
 extend_exclude = ["examples"]
+
+[tool.ty.src]
+root = "./src"
+exclude = [
+    "examples",
+    "tests/_*"]

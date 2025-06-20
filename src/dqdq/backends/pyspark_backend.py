@@ -167,7 +167,7 @@ class PySparkBackend(DataFrameBackend, SparkSQLMixin):
         error_message = None
         try:
             # Filter for null values using Spark
-            spark_result = df.filter(col(column).isNull())
+            spark_result = df.filter(col(column).isNull())  # ty: ignore[missing-argument]
 
             # Convert to Polars for consistent return type
             pandas_df = spark_result.toPandas()

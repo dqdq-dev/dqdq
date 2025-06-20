@@ -76,7 +76,7 @@ def get_backend_by_name(name: str, **kwargs: Any) -> Backend:  # noqa: C901
             from .pyspark_backend import PySparkBackend
 
             ensure_required(PySparkBackend)
-            return PySparkBackend(**kwargs)
+            return PySparkBackend(spark=kwargs["spark"])
 
         elif name == "athena":
             try:
@@ -109,7 +109,7 @@ def get_backend_by_name(name: str, **kwargs: Any) -> Backend:  # noqa: C901
             from .bigquery_backend import BigQueryBackend
 
             ensure_required(BigQueryBackend)
-            return BigQueryBackend(**kwargs)
+            return BigQueryBackend(project_id=kwargs["project_id"])
 
         elif name == "snowflake":
             try:
@@ -122,7 +122,7 @@ def get_backend_by_name(name: str, **kwargs: Any) -> Backend:  # noqa: C901
             from .snowflake_backend import SnowflakeBackend
 
             ensure_required(SnowflakeBackend)
-            return SnowflakeBackend(**kwargs)
+            return SnowflakeBackend(account=kwargs["account"], user=kwargs["user"])
 
         elif name == "trino":
             try:
@@ -135,7 +135,7 @@ def get_backend_by_name(name: str, **kwargs: Any) -> Backend:  # noqa: C901
             from .trino_backend import TrinoBackend
 
             ensure_required(TrinoBackend)
-            return TrinoBackend(**kwargs)
+            return TrinoBackend(host=kwargs["host"])
 
         else:
             raise ValueError(f"Unknown backend '{name}'")
