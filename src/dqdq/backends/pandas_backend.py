@@ -24,8 +24,10 @@ class PandasBackend(BaseDataFrameBackend):
             error_message = traceback.format_exc()
 
         return SpecificCheckResult(
-            df_result=df_result, error_message=error_message, details=None
-        )  # ty: ignore[invalid-argument-type]
+            df_result=df_result,
+            error_message=error_message,
+            details=None,  # ty: ignore[invalid-argument-type]
+        )
 
     def _check_dataframe_types(self, dfs: dict[str, pd.DataFrame]) -> None:
         for name, df in dfs.items():
