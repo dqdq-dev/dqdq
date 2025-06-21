@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Python 3.8 or higher
+- Python 3.10 or higher
 - At least one of: pandas, polars, or pyspark (depending on your use case)
 
 ## Basic Installation

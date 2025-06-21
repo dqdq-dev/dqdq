@@ -21,7 +21,7 @@ nav:
     - Results & Reporting: user-guide/results-reporting.md
     - Multiple DataFrames: user-guide/multiple-dataframes.md
   - Backends:
-    - Overview: backends/overview.md
+    - backends/index.md
     - Pandas Backend: backends/pandas.md
     - Polars Backend: backends/polars.md
     - PySpark Backend: backends/pyspark.md
@@ -36,6 +36,8 @@ nav:
     - Results: api/results.md
     - Backends: api/backends.md
   - Contributing: contributing.md
+  - Reference:
+    - validate: reference/validate.md
 
 plugins:
   - search
@@ -49,6 +51,7 @@ plugins:
             show_root_heading: true
             show_root_toc_entry: true
             merge_init_into_class: true
+  - include-markdown
 
 theme:
   logo: img/dqdq_icon.png
@@ -65,11 +68,14 @@ theme:
     - navigation.path
     - navigation.expand
     - navigation.indexes
+    - navigation.tracking
     - content.code.copy
     - content.code.annotate
+    - content.tooltips
     - search.highlight
     - search.share
     - search.suggest
+    - toc.follow
   palette:
     - media: (prefers-color-scheme)
       toggle:
@@ -115,12 +121,13 @@ markdown_extensions:
       line_spans: __span
       pygments_lang_class: true
   - pymdownx.inlinehilite
-  - pymdownx.snippets
+  - pymdownx.snippets:
+      base_path: '.'  # This sets the base path to your project root
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
           class: mermaid
-          format: pymdownx.superfences.fence_code_format
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
   - pymdownx.details

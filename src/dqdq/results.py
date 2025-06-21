@@ -78,7 +78,6 @@ class ValidationResult:
     def __init__(self, check_results: list[CheckResult]):
         self.results = check_results
         self._created_utc = datetime.now(timezone.utc)
-        self.console = Console()
 
     @property
     def created_utc(self) -> datetime:
@@ -243,9 +242,9 @@ class ValidationResult:
         """Print the built content to console"""
         if content.has_rich_content():
             for renderable in content.rich_renderables or []:
-                self.console.print(renderable)
+                Console().print(renderable)
         else:
-            self.console.print(content.to_plain_text())
+            Console().print(content.to_plain_text())
 
     # Rich content builders
     def _build_rich_renderables(self, config: ReportConfig) -> list[ConsoleRenderable | RichCast | str]:

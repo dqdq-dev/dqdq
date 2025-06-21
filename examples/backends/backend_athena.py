@@ -1,8 +1,8 @@
 """
 Athena Backend Example
 
-Demonstrates how to create an Athena DataFrame and perform
-data quality checks using the Athena backend.
+Demonstrates how to perform data quality checks using the Athena backend.
+Shows how to create sample table to use for a proof of concept.
 
 The following assumes there is a table like this called "my_database"."my_table"
 that can be accessed by your IAM Principal in the workgroup "primary"
@@ -35,10 +35,13 @@ from dqdq.validate import validate
 from dqdq.checks import NotNull, Unique, SQLCheck
 
 # Create boto3 Session for your AWS account
-# See `demo_athena_session.py` for details on setting up a boto3.Session.
+# See `examples/demo_athena_session.py` for other ways of setting up a boto3.Session.
+#
 # You could also _not_ supply a session.
 # In this case HyperDQ will attempt to use the default profile.
-# When using AWS Glue, Lambda, EC2 etc. or Environment Variables you would typically do so.
+# You would typically do so when:
+# - using AWS Glue, Lambda, EC2 etc.
+# - using Environment variables for your credentials
 session = boto3.Session(
     profile_name="iamadmin-prod-north"
 )

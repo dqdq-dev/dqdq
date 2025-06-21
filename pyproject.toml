@@ -70,6 +70,8 @@ dev = [
     "boto3>=1.38.18",
     "pytest-parametrization>=2022.2.1",
     "ty>=0.0.1a11",
+    "pymdown-extensions>=10.14.3",
+    "mkdocs-include-markdown-plugin>=7.1.6",
 ]
 
 [build-system]

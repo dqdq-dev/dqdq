@@ -11,8 +11,9 @@ from dqdq.backends.pyspark_backend import PySparkBackend
 from dqdq.validate import validate
 from dqdq.checks import NotNull, Unique, SQLCheck
 
-# Create Spark Session
-spark = SparkSession.builder.appName("DQDQExample").getOrCreate()
+# Create Spark Session and Backend
+spark = SparkSession.builder.appName("DataQualityChecks").getOrCreate()
+pyspark_backend = PySparkBackend(spark=spark)
 
 # Define example data
 data = [
@@ -36,7 +37,6 @@ checks = [
 ]
 
 # Validate DataFrame
-pyspark_backend = PySparkBackend(spark=spark)
 results = validate(backend=pyspark_backend,
                     checks=checks,
                     df=df)
