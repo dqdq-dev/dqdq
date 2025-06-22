@@ -18,7 +18,7 @@
 
 When working with Dataframes, the processing takes place where Dataframes already live, i.e. locally in case of `polars`and `pandas`, and in case of `pyspark` according to the `SparkSession`'s definition.
 
-When working with remote backends, the data is processed remotely. Only small samples of check results are transferred to the user's side, even when multiple TBs of data are processed.
+When working with remote backends, the data is processed remotely. Only small samples of check results are sent to the user's side, even when multiple TBs of data are processed.
 
 
 ```mermaid

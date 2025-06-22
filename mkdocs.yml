@@ -22,22 +22,30 @@ nav:
     - Multiple DataFrames: user-guide/multiple-dataframes.md
   - Backends:
     - backends/index.md
-    - Pandas Backend: backends/pandas.md
-    - Polars Backend: backends/polars.md
-    - PySpark Backend: backends/pyspark.md
-    - Athena Backend: backends/athena.md
-  - Examples:
-    - Basic Usage: examples/basic-usage.md
-    - Advanced Patterns: examples/advanced-patterns.md
-    - Real-world Scenarios: examples/real-world.md
-  - API Reference:
-    - Checks: api/checks.md
-    - Validation: api/validation.md
-    - Results: api/results.md
-    - Backends: api/backends.md
-  - Contributing: contributing.md
+    - Dataframe:
+      - Pandas Backend: backends/pandas.md
+      - Polars Backend: backends/polars.md
+      - PySpark Backend: backends/pyspark.md
+    - Remote:
+      - Athena Backend: backends/athena.md
+      - BigQuery Backend: backends/bigquery.md
+      - Snowflake Backend: backends/snowflake.md
+      - Trino Backend: backends/snowflake.md
+      - Postgres Backend: backends/snowflake.md
+  - Checks:
+    - Built-in Checks: checks/built_in_checks.md
+    - SQLCheck: checks/sql_check.md
+    - Custom Checks: checks/custom_checks.md
+  - Reporting: reporting.md
+  - Tutorials:
+    - Tutorial A: tutorials/tutorial_a.md
+    - Tutorial B: tutorials/tutorial_b.md
   - Reference:
-    - validate: reference/validate.md
+    - reference/index.md
+    - Validation: reference/validate.md
+    - Checks: reference/checks.md
+    - Results: reference/results.md
+    - Backends: reference/backends.md
 
 plugins:
   - search
