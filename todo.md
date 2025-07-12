@@ -14,6 +14,24 @@
     - basierend auf Readme
 - ibis support
 
+- Checks
+    - values in set
+    - values not in set
+    - row_count(count=)
+    - col_vals_regex
+    - lambda-Pre-process (with dataframes) instead of Python check
+        - pre = lambda df
+        - condition (in SQL)
+    - bespoke "specially" check like so, for custom Python code
+        - https://posit-dev.github.io/pointblank/demos/custom-validation-specially/
+- Convenienve function
+    - hyperdq.starts_with("item_") -> list of columns
+    - hyperdq.is_regex() -> list of columns
+- Inpiration von sumeh
+    - https://maltzsama.github.io/sumeh/#sql-schema
+    - https://github.com/maltzsama/sumeh
+- Inspiration optionale Imports
+    - Splink: https://github.com/moj-analytical-services/splink/blob/master/splink/__init__.py
 
 Dokustruktur:
 index.md
