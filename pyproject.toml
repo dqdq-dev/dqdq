@@ -41,7 +41,7 @@ trino = [
     "trino>=0.335.0",
 ]
 athena = [
-    "awswrangler>=3.12.1",
+    "awswrangler>=3.16.0",
 ]
 
 [project.urls]
